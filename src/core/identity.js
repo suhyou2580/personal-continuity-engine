@@ -42,19 +42,49 @@ export function createMemoryStore() {
 }
 
 /**
- * 默认合成器：把稳定事实压成几行。确定性、零成本、可测试。
- * 真正上线时替换成 LLM 合成器（同签名）。
+ * L0 只从这些类型里取内容：身份摘要该回答"我是谁/我长期在意什么"，
+ * 而不是"我某天看过什么"（event）或"我要交什么表"（task）。
+ * 类型过滤放在合成器里，**不改变事实准入**（准入规则仍只看 state / valid_until）。
  */
-export function defaultSynthesizer({ facts = [] }) {
-  const lines = [];
-  for (const fact of facts.slice(0, 20)) {
-    const text = String(fact.text ?? '').replace(/\s+/g, ' ').trim();
+export const IDENTITY_TYPES = Object.freeze(['preference', 'fact', 'commitment']);
+
+/**
+ * 默认合成器：把稳定事实压成一段自然文本。确定性、零成本、可测试。
+ * 输出不带列表符号与类型标签——外层注入行会统一加 "- [identity] "，
+ * 避免出现 "- [identity] - [preference] …" 这种嵌套噪音。
+ */
+export function defaultSynthesizer({
+  facts = [],
+  identityTypes = IDENTITY_TYPES,
+  maxFacts = 12,
+  maxCharsPerFact = 60,
+  maxChars = 600,
+} = {}) {
+  const allowed = new Set(identityTypes);
+  const selected = [];
+  const seen = new Set();
+  for (const fact of facts) {
+    if (selected.length >= maxFacts) break;
+    const type = String(fact?.type ?? 'fact');
+    if (!allowed.has(type)) continue;
+    const text = String(fact?.text ?? '').replace(/\s+/g, ' ').trim();
     if (text.length === 0) continue;
-    lines.push(`- [${fact.type ?? 'fact'}] ${text.slice(0, 80)}`);
+    // 去掉句末标点，拼成一段时用「；」分隔，避免出现「。；」这种叠标点。
+    const clipped = text.slice(0, maxCharsPerFact).replace(/[。！？；;.!?\s]+$/u, '');
+    if (clipped.length === 0 || seen.has(clipped)) continue;
+    seen.add(clipped);
+    selected.push({ nodeId: fact.nodeId ?? null, text: clipped });
+  }
+  if (selected.length === 0) return { summary: '', referencedIds: [] };
+  let summary = '';
+  for (const item of selected) {
+    const next = summary.length === 0 ? item.text : `${summary}；${item.text}`;
+    if (next.length > maxChars) break;
+    summary = next;
   }
   return {
-    summary: lines.join('\n'),
-    referencedIds: facts.slice(0, 20).map((fact) => fact.nodeId).filter(Boolean),
+    summary,
+    referencedIds: selected.map((item) => item.nodeId).filter(Boolean),
   };
 }
 
@@ -100,7 +130,8 @@ export function createIdentity(options = {}) {
   if (!options.adapter) throw new Error('createIdentity 需要 adapter');
   const adapter = options.adapter;
   const store = options.store ?? createMemoryStore();
-  const synthesizer = options.synthesizer ?? defaultSynthesizer;
+  const synthesizer = options.synthesizer
+    ?? ((input) => defaultSynthesizer({ ...input, identityTypes: options.identityTypes ?? IDENTITY_TYPES }));
   const now = options.now ?? (() => new Date());
   const timeoutMs = options.timeoutMs ?? 10000;
   const maxFacts = options.maxFacts ?? 200;

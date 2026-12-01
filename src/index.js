@@ -39,6 +39,7 @@ export { createLlmSynthesizer } from './adapters/llm-synthesizer.js';
 export { createOpenAiCompatibleSynthesizer } from './adapters/openai-synthesizer.js';
 export { createTokenMeterMeasurer } from './adapters/token-meter.js';
 export {
+  IDENTITY_TYPES,
   L0_STATUS,
   createMemoryStore,
   defaultSynthesizer,

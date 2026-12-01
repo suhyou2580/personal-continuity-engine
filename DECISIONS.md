@@ -528,6 +528,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | 真引擎 Adapter | `src/adapters/memory-engine.js` | `tests/unit/memory-engine-adapter.test.mjs`、`tests/integration/engine-e2e.test.mjs` |
 | §7.2 42 条用例 | `tests/fixtures/continuity-cases.mjs` + runner | `tests/integration/continuity-cases.test.mjs` |
 | 可安装 bundle + 自动装配 | `cordis.patch.yml`、`config.example.json`、`bootstrapCore` | `dsh-host.test.mjs`（config/identity/llm 降级）+ 真引擎内置模式 e2e |
+| L0 默认合成器：类型过滤 + 排版 | `defaultSynthesizer`（只取 preference/fact/commitment；「；」拼接、无列表符号/类型标签） | `identity.test.mjs`（噪声排除、空 L0 不注入、无标签） |
 
 ### C.3 阶段（§8）
 
@@ -584,3 +585,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.12 | 2026-12-02 | 捕获闭环补齐：`core/extraction.js` 批处理抽取调度器（默认规则抽取、无 scope 直接 fail、拒收算 skipped）；宿主 turn/end 后自动触发；真引擎闭环 e2e |
 | v0.13 | 2026-12-02 | 队列持久化宿主入口：`queueStoreModule` + `drainOnStart`（启动排空遗留候选）；非法导出早失败 |
 | v0.14 | 2026-12-02 | 预算计价接宿主 `tokenMeter`：`adapters/token-meter.js` + pipeline `measureTokens`；异常回退字符估算 |
+| v0.15 | 2026-12-02 | L0 默认合成器收敛：只取 preference/fact/commitment（event/task 不进身份摘要）；「；」拼接、无列表符号/类型标签；空 L0 不注入 |

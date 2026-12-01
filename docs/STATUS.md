@@ -7,9 +7,9 @@
 
 | 项 | 值 |
 |---|---|
-| PCE 版本 | 0.18.0（`package.json`） |
+| PCE 版本 | 0.19.0（`package.json`） |
 | 引擎版本 | anchor-memory 1.5.0（迁移 001–004） |
-| 测试 | `npm test` → **239 / 239 通过** |
+| 测试 | `npm test` → **241 / 241 通过** |
 | 评测（确定性） | 召回 100%（33/33）、注入正确 100%（42/42）、误注入 0、均 62.6 token |
 | 评测（fake LLM） | 同上链路，管线验证（`docs/eval-llm.md`） |
 | 评测（真模型） | 未跑，需 `PCE_LLM_API_KEY` |
@@ -33,7 +33,7 @@
 
 ```bash
 npm run verify                # 一条命令：测试 + 真引擎评测（推荐）
-npm test                      # 239 个用例，零依赖
+npm test                      # 241 个用例，零依赖
 npm run eval                  # 真引擎评测 → docs/eval.md（需本地 anchor-memory）
 PCE_EVAL_LLM=fake npm run eval    # LLM 管线验证 → docs/eval-llm.md
 PCE_EVAL_LLM=live PCE_LLM_BASE_URL=... PCE_LLM_API_KEY=... PCE_LLM_MODEL=... npm run eval

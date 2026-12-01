@@ -165,6 +165,35 @@ test('valid_until 非空的时效性条目不进入 L0', async () => {
   assert.ok(!result.l0.text.includes('成都'), '时效性条目一律不进 L0');
 });
 
+test('L0 类型过滤：event/task 不进身份摘要；只有噪声时 L0 为空（不注入）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'event', canonicalText: '看了一个 gif 文件' }, { scope: SCOPE });
+  adapter.write({ type: 'task', canonicalText: '要交房租' }, { scope: SCOPE });
+  const { identity } = makeIdentity(adapter);
+  const result = await identity.decide(SCOPE);
+  assert.equal(result.action, 'none', '只有 event/task 时不该编出身份摘要');
+  assert.equal(result.l0.text, '');
+});
+
+test('L0 类型过滤：混合事实时只保留 preference/fact/commitment，且输出无列表符号', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'event', canonicalText: '看了一个 gif 文件' }, { scope: SCOPE });
+  adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: SCOPE });
+  adapter.write({ type: 'preference', canonicalText: '我讨厌香菜' }, { scope: SCOPE });
+  adapter.write({ type: 'commitment', canonicalText: '我答应每天写日记' }, { scope: SCOPE });
+  const { identity } = makeIdentity(adapter);
+  const result = await identity.decide(SCOPE);
+  assert.equal(result.action, 'inject');
+  assert.match(result.l0.text, /小鲸鱼/);
+  assert.match(result.l0.text, /香菜/);
+  assert.match(result.l0.text, /日记/);
+  assert.ok(!result.l0.text.includes('gif'), 'event 不得进 L0');
+  assert.ok(!result.l0.text.includes('要交房租'), 'task 不得进 L0');
+  assert.ok(!result.l0.text.includes('[preference]'), '输出不应带类型标签');
+  assert.ok(!result.l0.text.startsWith('- '), '输出不应带列表符号（由注入行统一加）');
+  assert.equal(result.l0.referencedIds.length, 3);
+});
+
 test('接进 pipeline：L0 与检索记忆一起出现在注入文本里', async () => {
   const adapter = seeded();
   const { identity } = makeIdentity(adapter);

@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **239 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **241 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -86,7 +86,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
-npm test        # node --test, 239 cases, no dependencies
+npm test        # node --test, 241 cases, no dependencies
 npm run eval    # PCE-level eval against a real anchor-memory checkout
 npm run verify  # both of the above, one command
 ```
