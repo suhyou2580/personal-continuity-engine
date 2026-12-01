@@ -32,7 +32,8 @@
 ## 怎么跑
 
 ```bash
-npm test                      # 223 个用例，零依赖
+npm run verify                # 一条命令：测试 + 真引擎评测（推荐）
+npm test                      # 239 个用例，零依赖
 npm run eval                  # 真引擎评测 → docs/eval.md（需本地 anchor-memory）
 PCE_EVAL_LLM=fake npm run eval    # LLM 管线验证 → docs/eval-llm.md
 PCE_EVAL_LLM=live PCE_LLM_BASE_URL=... PCE_LLM_API_KEY=... PCE_LLM_MODEL=... npm run eval
