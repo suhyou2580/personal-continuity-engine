@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules/
+dist/
+coverage/
+
+# 运行时数据（任何真实记忆/缓存都不进仓库）
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# 本机配置与日志
+.env
+.env.*
+*.log
+logs/
+
+# 编辑器与系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tmp

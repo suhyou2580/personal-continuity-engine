@@ -1,0 +1,109 @@
+# Personal Continuity Engine (PCE)
+
+> An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.
+
+**Status: design phase — no runtime code yet.**
+The architecture is frozen in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese). Implementation starts from those decisions.
+
+---
+
+## Positioning
+
+Personal Continuity Engine (PCE) is an independent continuity layer for AI agents. It maintains persistent user identity, experiences, projects, and decisions, enabling consistent interactions across different agents, models, and platforms through lightweight retrieval, context composition, and memory lifecycle management.
+
+PCE sits **above** a generic memory backend and **below** the agent runtime:
+
+```
+┌──────────────────────────────────────────────┐
+│ Host Agent (DSH)                             │
+│   message intake · envelope parsing · hooks  │
+└───────────────────────┬──────────────────────┘
+                        ▼
+┌──────────────────────────────────────────────┐
+│ Personal Continuity Engine (this repo)       │
+│   Host Adapter · Identity · Continuity       │
+│   Retriever · Context Composer · Budget      │
+│   Capture pipeline · Memory Adapter          │
+└───────────────────────┬──────────────────────┘
+                        ▼
+┌──────────────────────────────────────────────┐
+│ Memory Engine (separate project)             │
+│   storage · retrieval · CRUD · lifecycle     │
+└──────────────────────────────────────────────┘
+```
+
+The memory backend stays generic and reusable; PCE owns **what should be recalled right now** and **how it is composed into a bounded context package**.
+
+---
+
+## What it is / is not
+
+| It is | It is not |
+|---|---|
+| A continuity layer: identity, experiences, projects, decisions | Another database or vector store |
+| A selector of *what to remember now*, under a hard token budget | A second copy of the user's facts |
+| A thin middleware on the host's hooks | A new autonomous agent that "thinks about the user" every turn |
+| Backend-agnostic through a Memory Adapter | Bound to a specific host or platform |
+| Explicit about uncertainty (`SOURCE_UNAVAILABLE` instead of pretending) | A system that silently injects stale or inferred facts |
+
+**Hard constraints** (from [DECISIONS.md](DECISIONS.md)):
+
+- One request has **exactly one** context-injection owner — PCE.
+- No second database, no second fact store, no raw chat transcripts.
+- No per-turn LLM calls: capture goes through a cheap gate plus batch extraction; the identity summary is lazily synthesized.
+- Deletions propagate: derived cognition must never outlive the fact it summarizes.
+- Personal identity memory is **never** injected into group conversations.
+
+---
+
+## Relationship to the Memory Engine
+
+PCE talks to the memory backend only through a small adapter contract:
+
+```
+search(query, { scope, filters, limit })        → candidates            (read-only, no lifecycle side effects)
+commit_usage({ scope, packageId, ids, tokens }) → injection recorded    (drives the backend's usage marking)
+history({ scope, nodeId | topicKey })           → version chain         (decisions keep their history)
+scope_version(scope)                            → { source_version, deletion_epoch }
+write(..., source_refs[])                       → memory id             (many sources per memory)
+```
+
+The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD. PCE never reads its internal tables.
+
+---
+
+## Repository layout
+
+```
+.
+├── README.md            this file
+├── DECISIONS.md         architecture decisions (v0.3, the source of truth)
+├── docs/                interface contracts, evaluation notes (to be written)
+├── src/                 module skeleton (design phase, no implementation)
+└── tests/               two-layer test plan (adapter-level, PCE-level)
+```
+
+See [src/README.md](src/README.md) for the intended module boundaries and
+[tests/README.md](tests/README.md) for the evaluation plan.
+
+---
+
+## Roadmap
+
+| Phase | Work |
+|---|---|
+| 0 | Backend audit and interface confirmation |
+| 1A | Host connector passes trusted identity + message id |
+| 1B | Memory Engine gains per-user scope isolation (with cross-user tests) |
+| 2 | Backend adapter contract: `search` / `commit_usage` / `history` / `scope_version` / `source_refs` |
+| 3 | Host adapter, turn buffer, `turn/end` capture chain |
+| 4 | Hook wiring, single injection owner, minimal end-to-end recall |
+| 5 | Identity summary (L0), version invalidation, concurrency serialization |
+| 6 | Adapter-level regression suite (zero LLM) |
+| 7 | Project / decision trackers, PCE-level evaluation |
+
+---
+
+## License
+
+TBD.
