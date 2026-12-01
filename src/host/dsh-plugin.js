@@ -22,6 +22,7 @@ import { createIdentity, createMemoryStore, defaultSynthesizer } from '../core/i
 import { createEngineAdapter, loadEngineService } from '../adapters/memory-engine.js';
 import { createLlmSynthesizer } from '../adapters/llm-synthesizer.js';
 import { createTableStore } from '../adapters/table-store.js';
+import { createExtractionScheduler } from '../core/extraction.js';
 
 export const name = 'personal-continuity-engine';
 
@@ -135,7 +136,12 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
           core.onTurnStart({ sessionId, turnId });
           return;
         }
-        core.onTurnEnd({ sessionId, turnId }).catch?.(() => {});
+        Promise.resolve(core.onTurnEnd({ sessionId, turnId }))
+          .then((result) => {
+            // 入队成功才触发抽取（fire-and-forget；失败不影响宿主）。
+            if (result?.enqueued) void core.scheduler?.drainOnce?.()?.catch?.(() => {});
+          })
+          .catch(() => {});
       }).catch?.(() => {});
     } catch (error) {
       logger.warn('PCE 捕获事件处理失败', { message: String(error?.message ?? error).slice(0, 160) });
@@ -317,6 +323,13 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     buffer: config.buffer,
   });
   core.identity = identity;
+  // 捕获链路的最后一段：turn/end 入队后由调度器抽取并写库（默认规则抽取，零模型）。
+  core.scheduler = createExtractionScheduler({
+    adapter,
+    queue,
+    ...(typeof config.extractor === 'function' ? { extractor: config.extractor } : {}),
+    ...(Number.isFinite(config.extractBatchSize) ? { batchSize: config.extractBatchSize } : {}),
+  });
   logger.info('PCE 已启用', {
     presets: config.presets ?? null,
     scopeStrategy: config.scopeStrategy ?? 'fixed',

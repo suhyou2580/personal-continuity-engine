@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **223 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **232 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -74,6 +74,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/retriever.js` | calls `search`, normalizes candidates, degrades to empty on backend failure (never throws to the host) |
 | `src/core/composer.js` | dedupe → layer split (L1/L2) → budget trimming (shrink, then drop) → one injectable package with source + date tags |
 | `src/core/capture.js` | capture plan (skip / direct / queue) + Pending Queue state machine (`pending → persisted → extracting → done / failed`) with write retries and visible failures |
+| `src/core/extraction.js` | batch extraction scheduler: drain persisted candidates → extract (default rule-based, zero LLM) → `adapter.write` with `source_refs` → mark done; **fails candidates without scope** instead of guessing |
 | `src/core/pipeline.js` | orchestration: `onPreStep` (gate → buffer → L0 → retrieve → compose) / `onTurnEnd` (capture) / `commit` / `drainCaptures`; preset + scope gating, per-turn dedupe |
 | `src/core/identity.js` | L0 identity summary: stable-fact admission (`valid_until IS NULL`), two-version cache invalidation, single-flight synthesis, write-before version recheck, timeout → never inject |
 | `src/core/project-tracker.js` | read-only project/decision lineage: topic version chains (`history`), current value + superseded decisions, query → related topics |

@@ -57,6 +57,8 @@ export function createPceCore(deps = {}) {
   const injectedTurns = new Map();
   /** 每轮最后一次 query（turn/end 的 Gate 要用）。 */
   const turnQueries = new Map();
+  /** 每轮实际使用的 scope（turn/end 的捕获候选要带上，抽取时按它落库）。 */
+  const turnScopes = new Map();
 
   function touch(map, key, value) {
     map.set(key, value);
@@ -125,13 +127,14 @@ export function createPceCore(deps = {}) {
       buffer.start(sessionId, turnId);
       for (const message of messages) buffer.append(sessionId, turnId, message);
       touch(turnQueries, turnKey(sessionId, turnId), inspected.query);
-
       if (injectedTurns.has(turnKey(sessionId, turnId))) {
         return { action: 'skip', reason: 'already_injected', query: inspected.query };
       }
 
       const scopeInfo = scopeOf({ agent, sessionId, turnId }, inspected);
       const scope = scopeInfo.scope;
+      // 捕获候选需要 scope：抽取写库时不能再猜一次（1B）。
+      touch(turnScopes, turnKey(sessionId, turnId), scope);
 
       // L0（身份摘要）：可缺省；provider 故障只降级，不影响本次召回。
       let l0Text = null;
@@ -224,6 +227,7 @@ export function createPceCore(deps = {}) {
           sessionId,
           turnId,
           query: effectiveQuery,
+          scope: turnScopes.get(key),
           now,
         });
         return result;
@@ -232,6 +236,7 @@ export function createPceCore(deps = {}) {
         return { route: 'skip', enqueued: false, reason: 'capture_error', error: String(error?.message ?? error) };
       } finally {
         turnQueries.delete(key);
+        turnScopes.delete(key);
         injectedTurns.delete(key);
       }
     },

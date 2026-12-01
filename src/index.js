@@ -44,6 +44,7 @@ export {
   createIdentity,
 } from './core/identity.js';
 export { createProjectTracker } from './core/project-tracker.js';
+export { createExtractionScheduler, defaultExtractor } from './core/extraction.js';
 export {
   SCOPE_DEFAULTS,
   SCOPE_PATTERN,

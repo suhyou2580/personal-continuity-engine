@@ -68,6 +68,8 @@ function buildCandidate(input, gate) {
       source: message?.source ?? null,
     })),
     query: String(input.query ?? '').slice(0, 500),
+    // 1B：候选必须记住它属于哪个 scope，批处理抽取写库时按它落库（不猜）。
+    scope: typeof input.scope === 'string' && input.scope.length > 0 ? input.scope : null,
     // 1A：桥接快照的可信消息 id → 将来写记忆时的 source_refs（最多 5 条）。
     sourceRefs: (inspected.envelope?.messageIds ?? []).slice(-5).map((id) => `qq:msg:${id}`),
     signals: [...(gate?.signals ?? [])],
@@ -232,13 +234,13 @@ export function createCaptureQueue(options = {}) {
  * @returns {Promise<{ route: string, enqueued: boolean, captureId?: string }>}
  */
 export async function captureTurnEnd(input = {}) {
-  const { buffer, queue, sessionId, turnId, query, now, gate } = input;
+  const { buffer, queue, sessionId, turnId, query, now, gate, scope } = input;
   if (!queue) throw new Error('captureTurnEnd 需要 queue');
   const snapshot = buffer?.take?.(sessionId, turnId) ?? null;
   if (!snapshot || snapshot.messages.length === 0) {
     return { route: CAPTURE_ROUTE.SKIP, enqueued: false, reason: 'no_buffer' };
   }
-  const plan = planCapture({ sessionId, turnId, messages: snapshot.messages, query: query ?? '', gate, now });
+  const plan = planCapture({ sessionId, turnId, messages: snapshot.messages, query: query ?? '', gate, now, scope });
   if (plan.route !== CAPTURE_ROUTE.QUEUE) {
     return { route: plan.route, enqueued: false, reason: plan.gate.reason };
   }

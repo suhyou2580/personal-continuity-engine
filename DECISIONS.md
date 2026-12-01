@@ -515,6 +515,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 |---|---|---|
 | §2 事件契约 / 不注册 `session/flush` | `src/host/dsh-plugin.js` | `tests/integration/dsh-host.test.mjs` |
 | §2.5 捕获状态机（pending→persisted，重试 ×3） | `src/core/capture.js` + Turn Buffer | `tests/unit/capture.test.mjs`、`turn-buffer.test.mjs` |
+| 捕获闭环：入队 → 批处理抽取 → 写引擎 | `src/core/extraction.js` + host 自动触发 | `tests/unit/extraction.test.mjs`、`engine-e2e.test.mjs`（真引擎闭环） |
 | 1A 桥接 messageId → source_refs | `src/core/envelope.js#extractEnvelopeSnapshot`、`capture.js#buildCandidate` | `tests/unit/envelope-meta.test.mjs` |
 | 1B per-user scope | `src/core/scope.js` + pipeline `scopeStrategy` | `tests/unit/scope-isolation.test.mjs` |
 | Host 配置透传（scopeStrategy 等） | `src/host/dsh-plugin.js#bootstrapCore` | `dsh-host.test.mjs`、`engine-e2e.test.mjs`（真引擎双用户隔离） |
@@ -578,3 +579,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.9 | 2026-12-02 | 1B 落地：`scope.js` 约定 `qq:user/group:<id>` + `scopeStrategy: sender`（唯一发送者才推导）+ 跨用户/L0 隔离测试 |
 | v0.10 | 2026-12-02 | 宿主配置透传收口：`bootstrapCore` 把 `scopeStrategy` 传给 pipeline；真引擎双用户隔离 e2e；config.example/README 同步 |
 | v0.11 | 2026-12-02 | L0 持久化宿主入口：`identityStoreModule`（模块化 store）+ 示例 + 非法导出早失败；C.4-1/C.5-4 更新 |
+| v0.12 | 2026-12-02 | 捕获闭环补齐：`core/extraction.js` 批处理抽取调度器（默认规则抽取、无 scope 直接 fail、拒收算 skipped）；宿主 turn/end 后自动触发；真引擎闭环 e2e |

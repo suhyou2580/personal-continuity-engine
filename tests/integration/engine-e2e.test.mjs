@@ -113,6 +113,52 @@ test('真引擎：跨 scope 不串味 + 纠正走 history 版本链', { skip }, 
   }
 });
 
+test('真引擎闭环：turn/end 候选 → 抽取 → 写入引擎 → 下轮可召回', { skip }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-loop-'));
+  const databasePath = path.join(dir, 'memory.db');
+  const service = await loadEngineService({ engineDir, databasePath, defaultScope: SCOPE });
+  try {
+    const adapter = createEngineAdapter({ service });
+    const queue = createCaptureQueue({ store: createMemoryQueueStore(), now: NOW });
+    const core = createPceCore({
+      adapter,
+      queue,
+      now: NOW,
+      config: { presets: ['qq-chat-v2'], scope: 'qq:owner', scopeStrategy: 'sender' },
+    });
+    const { createExtractionScheduler } = await import('../../src/core/extraction.js');
+    const scheduler = createExtractionScheduler({ adapter, queue, now: NOW });
+
+    const envelope = [
+      '【本次消息快照】',
+      JSON.stringify({ messages: [{ sender: '小明', userId: 20001, text: '我讨厌香菜', messageId: 'm1' }] }),
+    ].join('\n');
+    await core.onPreStep({
+      sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [userMessage('m1', envelope)],
+    });
+    const end = await core.onTurnEnd({ sessionId: 's1', turnId: 1 });
+    assert.equal(end.enqueued, true);
+
+    const drained = await scheduler.drainOnce();
+    assert.equal(drained.written, 1);
+
+    // 下轮同一用户应能召回刚写进去的记忆
+    const next = await core.onPreStep({
+      sessionId: 's1', turnId: 2, preset: 'qq-chat-v2',
+      messages: [userMessage('m2', [
+        '【本次消息快照】',
+        JSON.stringify({ messages: [{ sender: '小明', userId: 20001, text: '香菜真的很难吃', messageId: 'm2' }] }),
+      ].join('\n'))],
+    });
+    assert.equal(next.action, 'inject');
+    assert.equal(next.scope, 'qq:user:20001');
+    assert.ok(next.text.includes('香菜'));
+  } finally {
+    service.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('真引擎 + sender scope：两个用户互不可见', { skip }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-scope-'));
   const databasePath = path.join(dir, 'memory.db');

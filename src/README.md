@@ -16,7 +16,8 @@
 | `core/memory-adapter.js` | Memory Adapter 契约 + 内存参考实现 | search 只读；commitUsage 按 packageId 幂等；history 版本链；两个版本号 |
 | `core/retriever.js` | 调 `search`、归一化候选 | 后端故障降级为空，绝不抛给宿主；不做注入标记 |
 | `core/composer.js` | 去重 → 分层（L1/L2）→ 预算裁剪（先压表示后丢弃）→ 注入包 | 非 active 不注入；无内容不注空头部；头部/条目共用一个总预算 |
-| `core/capture.js` | skip/direct/queue 三分支 + Pending Queue 状态机 | 写入 resolve 前不算入队；失败重试 3 次后记 failed；候选带 `source_refs` |
+| `core/capture.js` | skip/direct/queue 三分支 + Pending Queue 状态机 | 写入 resolve 前不算入队；失败重试 3 次后记 failed；候选带 `source_refs` 与 `scope` |
+| `core/extraction.js` | 批处理抽取调度器：取 persisted 候选 → 抽取 → 写引擎 → 标 done | **没 scope 直接 fail**（绝不猜）；默认规则抽取（零模型）；拒收算 skipped 不重试 |
 | `core/identity.js` | L0 身份摘要：准入规则、两版本失效、single-flight、写前复检、超时 | 时效性条目不进 L0；deletionEpoch 变立即停用；合成超时/失败绝不回退旧摘要 |
 | `core/project-tracker.js` | 项目/决策脉络只读视图：主题版本链、当前值、被替代的决定、按查询找主题 | 只读；不合成、不改状态；topicKey 缺失时退化为单版本 |
 | `core/pipeline.js` | 把读路径与捕获链编成 `onPreStep / onTurnEnd / commit / drainCaptures` | preset+scope 门禁；同轮多 step 只注入一次；turn/end 异常不外抛 |
@@ -32,7 +33,6 @@
 | 项 | 说明 |
 |---|---|
 | Pending Queue → `storageDomain` 持久化接线 | 现在队列存储是内存参考实现；宿主需提供 store（与 `identityStoreModule` 同思路） |
-| 批处理抽取调度器（LLM 抽取） | 候选入队后还没有"抽成记忆"的调度器；`source_refs` 已备好 |
 | 预算接宿主 `tokenMeter` | `core/budget.js` 自估算；宿主可注入真实计数 |
 | 群概况摘要（§10-5） | 当前决策：群 scope 无 L0 |
 | 独立 Provider 并发通道（§10-6） | L0 合成与回复共用宿主 `llm.stream` |

@@ -292,6 +292,31 @@ test('bootstrapCore：把 scopeStrategy 透传给 core（sender 策略按 sender
   }
 });
 
+test('宿主接线：turn/end 入队后自动跑一轮抽取并写库（闭环）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  const dir = emptyConfigDir();
+  const envelope = [
+    '【本次消息快照】',
+    JSON.stringify({ messages: [{ sender: '小明', userId: 10001, text: '我讨厌香菜', messageId: 'm1' }] }),
+  ].join('\n');
+  const query = userMessage('m1', envelope);
+  try {
+    const core = await bootstrapCore({}, {
+      adapter, presets: ['qq-chat-v2'], scope: 'qq:owner', scopeStrategy: 'sender', configDir: dir,
+    });
+    assert.ok(core.scheduler, 'core 必须带抽取调度器');
+
+    await core.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    const end = await core.onTurnEnd({ sessionId: 's1', turnId: 1 });
+    assert.equal(end.enqueued, true);
+    const drained = await core.scheduler.drainOnce();
+    assert.equal(drained.written, 1);
+    assert.equal(adapter._dump('qq:user:10001').length, 1, '应写入 sender 推导出的 scope');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('bootstrapCore：identityStoreModule 让宿主提供持久化 store（PCE 不依赖后端）', async () => {
   const adapter = createFakeAdapter({ now: NOW });
   adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
