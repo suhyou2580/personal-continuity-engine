@@ -542,7 +542,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 
 | # | 未决项 | 当前实现 |
 |---|---|---|
-| 1 | `storageDomain` vs 分片 | **未接**：L0 缓存用内存 Map（`createMemoryStore`），重启即丢、可重建；接入点已留（`identityStore` 配置） |
+| 1 | `storageDomain` vs 分片 | **已接**：`createTableStore({table})` 把宿主 `domain.table()` 适配成 L0 的同步 KV（`get` 同步、`put` 异步落盘、失败静默）；默认仍是内存（重启可重建）；**宿主负责 open 域**（PCE 不依赖 zod、不建库） |
 | 2 | L0 section 排序 | 仍在 system prompt 尾部（契约 §2.4），真实缓存命中未验 |
 | 3 | 旧统计字段 | **保留一版**（`weeklyMetrics` 新旧并存），下个大版本再删 |
 | 4 | `used_tokens` 反馈通道 | **未实现**：无宿主反馈时 `injection.used_tokens = null`（不是 0） |
@@ -554,7 +554,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 1. **42 条用例是回归不是质量评测**：正例消息包含目标关键词（词面命中），测的是"链路与状态"，不是"语义召回率"。
 2. **PCE 级评测只跑了确定性档 + fake LLM 管线**：`scripts/eval-pce.mjs` 用真引擎产出 `docs/eval.md`（召回 100%、误注入 0、均 62.6 token）与 `docs/eval-llm.md`（fake 合成器，验证管线）；**真模型档未跑**（需 `PCE_LLM_API_KEY`），且正例含关键词，衡量的是链路正确性。
 3. **安装激活需要重启宿主**：运行中的进程无法热加载新 bundle（实测新进程 import/require 均正常）。
-4. **L0 缓存未持久化**：`storageDomain` 接入留到后续版本。
+4. **L0 缓存持久化**：`createTableStore` 已把宿主 `storageDomain` 表适配好（测试用真 SQLite 表验证过重建后命中），但**宿主侧 open 域尚未接线**（需要宿主传 `identityTable`），默认仍走内存。
 5. **敏感事实不自动注入**：引擎默认不长期保存健康类事实、PCE 默认不注入敏感记忆；评测里的健康类用例已替换为中性事实（这是隐私设计，不是缺陷）。
 
 ---
@@ -569,3 +569,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.4 | 2026-12-02 | 新增附录 C「实现进度」：引擎契约/各层/阶段/§10 未决项 ↔ 实际文件与测试；§3.1 补注 v1.5.0 已落地；显式列出 4 条已知差距 |
 | v0.5 | 2026-12-02 | PCE 级评测（确定性档）落地：`scripts/eval-pce.mjs` + `docs/eval.md`；C.3/C.5 更新；补第 5 条已知差距（敏感事实不自动注入是设计） |
 | v0.6 | 2026-12-02 | LLM 档评测管线：`PCE_EVAL_LLM=fake|live` + OpenAI 兼容合成器（零依赖 fetch）+ `docs/eval-llm.md`；真模型档仍需 API key |
+| v0.7 | 2026-12-02 | L0 缓存持久化适配：`createTableStore`（宿主 storageDomain 表 → 同步 KV）；测试用真 SQLite 验证重启命中；宿主 open 域仍未接线 |

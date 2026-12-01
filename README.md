@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **194 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **206 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -165,6 +165,11 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 2. **自定义 Adapter**：填 `adapterModule` 指向导出 `createAdapter()` 的模块。
 
 `identity=false` 可关闭 L0；显式传 `l0Provider` 时优先于自动装配。
+
+**L0 缓存持久化**：默认在内存里（重启即丢、可重建）。要让重启后直接命中，宿主打开
+`storageDomain` 域并把 `domain.table(...)` 作为 `identityTable` 传进来（PCE 只认
+`get/put/delete` 三个方法，不依赖 zod、不自己建库）：`get` 同步返回、`put` 异步落盘，
+落盘失败不影响注入。
 
 **L0 合成器**默认是确定性拼接（零成本、可测试）。要改用模型：`config.json` 里写
 `synthesizer: "llm"` + `synthesizerProvider` + `synthesizerModel`，插件会用宿主的 `llm` 服务

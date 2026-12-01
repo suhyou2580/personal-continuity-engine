@@ -21,6 +21,7 @@ import { createCaptureQueue, createMemoryQueueStore } from '../core/capture.js';
 import { createIdentity, createMemoryStore, defaultSynthesizer } from '../core/identity.js';
 import { createEngineAdapter, loadEngineService } from '../adapters/memory-engine.js';
 import { createLlmSynthesizer } from '../adapters/llm-synthesizer.js';
+import { createTableStore } from '../adapters/table-store.js';
 
 export const name = 'personal-continuity-engine';
 
@@ -261,9 +262,12 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     if (resolved.reason) {
       logger.warn('L0 合成器降级为默认实现', { reason: resolved.reason });
     }
+    // 存储优先级：显式 identityStore > storageDomain 表（identityTable）> 内存
+    const store = config.identityStore
+      ?? (config.identityTable ? createTableStore({ table: config.identityTable }) : createMemoryStore());
     identity = createIdentity({
       adapter,
-      store: config.identityStore ?? createMemoryStore(),
+      store,
       synthesizer: resolved.synthesizer,
       timeoutMs: config.identityTimeoutMs ?? 10000,
       now: config.now,
