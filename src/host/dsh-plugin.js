@@ -12,8 +12,14 @@
  *   3. 监听器内不做同步 IO；turn/end 只发起异步工作，不阻塞。
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
 import { createPceCore } from '../core/pipeline.js';
 import { createCaptureQueue, createMemoryQueueStore } from '../core/capture.js';
+import { createIdentity, createMemoryStore, defaultSynthesizer } from '../core/identity.js';
+import { createEngineAdapter, loadEngineService } from '../adapters/memory-engine.js';
 
 export const name = 'personal-continuity-engine';
 
@@ -143,14 +149,127 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
   };
 }
 
-/** 动态加载真实适配器（阶段 2 之前通常是注入的 fake / 测试用）。 */
-async function loadAdapter(config) {
+// ── 配置加载与装配 ──────────────────────────────────────────────────────────
+
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/** 读插件目录下的 config.json（不存在返回空对象；格式错误记一笔但不抛）。 */
+export function loadPluginConfig(dir = PLUGIN_ROOT) {
+  const file = path.join(dir, 'config.json');
+  try {
+    if (!fs.existsSync(file)) return {};
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    return { __configError: String(error?.message ?? error).slice(0, 200) };
+  }
+}
+
+/** 相对路径 → 文件 URL；包名原样 import。 */
+async function importSpecifier(spec) {
+  if (typeof spec !== 'string' || spec.length === 0) throw new Error('模块路径为空');
+  if (spec.startsWith('.') || path.isAbsolute(spec)) {
+    return import(pathToFileURL(path.resolve(PLUGIN_ROOT, spec)).href);
+  }
+  return import(spec);
+}
+
+/**
+ * 适配器解析顺序：
+ *   1. 直接注入的 adapter 对象（测试/宿主定制）
+ *   2. adapterModule 导出的工厂
+ *   3. 内置 engine 模式：给了 engineDir + databasePath 就自动接 anchor-memory
+ */
+async function resolveAdapter(config) {
   if (config.adapter) return config.adapter;
-  if (!config.adapterModule) return null;
-  const module = await import(config.adapterModule);
-  const factory = module.createAdapter ?? module.default;
-  if (typeof factory !== 'function') throw new Error('adapterModule 必须导出 createAdapter() 或默认函数');
-  return factory(config.adapterOptions ?? {});
+  if (config.adapterModule) {
+    const module = await importSpecifier(config.adapterModule);
+    const factory = module.createAdapter ?? module.default;
+    if (typeof factory !== 'function') throw new Error('adapterModule 必须导出 createAdapter() 或默认函数');
+    return factory(config.adapterOptions ?? {});
+  }
+  if (config.engineDir && config.databasePath) {
+    const service = await loadEngineService({
+      engineDir: config.engineDir,
+      databasePath: config.databasePath,
+      defaultScope: config.scope ?? 'qq:owner',
+    });
+    return createEngineAdapter({ service });
+  }
+  return null;
+}
+
+async function resolveSynthesizer(config) {
+  if (typeof config.synthesizer === 'function') return config.synthesizer;
+  if (typeof config.synthesizerModule === 'string' && config.synthesizerModule.length > 0) {
+    const module = await importSpecifier(config.synthesizerModule);
+    const factory = module.createSynthesizer ?? module.default;
+    if (typeof factory !== 'function') throw new Error('synthesizerModule 必须导出 createSynthesizer() 或默认函数');
+    return factory(config.synthesizerOptions ?? {});
+  }
+  return defaultSynthesizer;
+}
+
+/**
+ * 装配 core（导出以便测试与复用）。
+ * 配置优先级：rowConfig（宿主 patch）> config.json。
+ */
+export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger) {
+  const fileConfig = loadPluginConfig(rowConfig.configDir ?? PLUGIN_ROOT);
+  if (fileConfig.__configError) {
+    logger.warn('config.json 解析失败，忽略文件配置', { message: fileConfig.__configError });
+  }
+  const config = { ...fileConfig, ...rowConfig };
+
+  const adapter = await resolveAdapter(config);
+  if (!adapter) {
+    logger.info('PCE 未配置 Memory Adapter，插件处于无操作状态');
+    return null;
+  }
+  const queue = config.queue ?? createCaptureQueue({
+    store: config.queueStore ?? createMemoryQueueStore(),
+  });
+
+  // L0 默认自动装配（config.identity=false 关闭）；显式 l0Provider 优先。
+  let identity = null;
+  if (config.identity !== false && !config.l0Provider) {
+    identity = createIdentity({
+      adapter,
+      store: config.identityStore ?? createMemoryStore(),
+      synthesizer: await resolveSynthesizer(config),
+      timeoutMs: config.identityTimeoutMs ?? 10000,
+      now: config.now,
+    });
+  }
+  const l0Provider = config.l0Provider
+    ?? (identity
+      ? async ({ scope }) => {
+        const decision = await identity.decide(scope);
+        return decision.action === 'inject' ? { text: decision.l0.text } : null;
+      }
+      : null);
+
+  const core = createPceCore({
+    adapter,
+    queue,
+    config: {
+      presets: config.presets,
+      scope: config.scope,
+      maxCandidates: config.maxCandidates,
+      budgetCaps: config.budgetCaps,
+      maxItems: config.maxItems,
+      maxLineChars: config.maxLineChars,
+      includeHistorical: config.includeHistorical,
+    },
+    l0Provider,
+    buffer: config.buffer,
+  });
+  core.identity = identity;
+  logger.info('PCE 已启用', {
+    presets: config.presets ?? null,
+    scope: String(config.scope ?? 'qq:owner'),
+    identity: Boolean(identity),
+  });
+  return core;
 }
 
 /**
@@ -165,7 +284,7 @@ export function apply(ctx, rowConfig = {}) {
 
   const getCore = () => {
     if (!corePromise) {
-      corePromise = bootstrap(ctx, config, logger).catch((error) => {
+      corePromise = bootstrapCore(ctx, config, logger).catch((error) => {
         logger.error('PCE 初始化失败，本插件降级为无操作', { message: String(error?.message ?? error).slice(0, 200) });
         return null;
       });
@@ -177,34 +296,6 @@ export function apply(ctx, rowConfig = {}) {
   // 只注销我们自己注册的监听；不碰 session/flush（本插件不注册它）。
   ctx.effect?.(() => () => wiring.dispose());
   return wiring.dispose;
-}
-
-async function bootstrap(ctx, config, logger) {
-  const adapter = await loadAdapter(config);
-  if (!adapter) {
-    logger.info('PCE 未配置 Memory Adapter，插件处于无操作状态');
-    return null;
-  }
-  const queue = config.queue ?? createCaptureQueue({
-    store: config.queueStore ?? createMemoryQueueStore(),
-  });
-  const core = createPceCore({
-    adapter,
-    queue,
-    config: {
-      presets: config.presets,
-      scope: config.scope,
-      maxCandidates: config.maxCandidates,
-      budgetCaps: config.budgetCaps,
-      maxItems: config.maxItems,
-      maxLineChars: config.maxLineChars,
-      includeHistorical: config.includeHistorical,
-    },
-    l0Provider: config.l0Provider,
-    buffer: config.buffer,
-  });
-  logger.info('PCE 已启用', { presets: config.presets ?? null, scope: String(config.scope ?? 'qq:owner') });
-  return core;
 }
 
 export default { name, apply };

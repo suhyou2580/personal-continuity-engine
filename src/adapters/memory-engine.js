@@ -99,6 +99,9 @@ export function createEngineAdapter(options = {}) {
   }
 
   return {
+    // 暴露给宿主做生命周期管理（关连接/测试清理）；业务代码不应绕过契约直接用它。
+    service,
+
     async search(query, { scope, limit, includeHistorical = false } = {}) {
       const result = service.search(String(query ?? ''), { scope, limit, includeHistorical });
       if (!result?.ok) throw toPceError(result, ERROR_CODES.BACKEND_UNAVAILABLE);

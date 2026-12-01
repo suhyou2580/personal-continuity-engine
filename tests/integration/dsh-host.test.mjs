@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import {
   apply,
+  bootstrapCore,
   buildInjectionMessage,
   createHostWiring,
   INJECTION_SOURCE_KIND,
   lastUserMessageIndex,
+  loadPluginConfig,
   resolvePreset,
   resolveSessionId,
 } from '../../src/host/dsh-plugin.js';
@@ -182,4 +187,68 @@ test('apply()：没有配置 adapter 时注册监听但全部无操作，不抛�
   );
   assert.equal(decision.messages.length, 1, '无 adapter 时等于无记忆');
   ctx.disposeAll();
+});
+
+// ── 装配层：config.json、identity 自动接线、l0Provider 优先级 ──────────────
+
+function emptyConfigDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'pce-cfg-'));
+}
+
+test('loadPluginConfig：读 config.json；坏 JSON 不抛而是记 __configError', () => {
+  const dir = emptyConfigDir();
+  try {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ presets: ['qq-chat-v2'], scope: 'qq:cfg' }), 'utf8');
+    assert.equal(loadPluginConfig(dir).scope, 'qq:cfg');
+
+    fs.writeFileSync(path.join(dir, 'config.json'), '{ oops', 'utf8');
+    const broken = loadPluginConfig(dir);
+    assert.ok(broken.__configError, '坏配置必须被显式报告，不能静默吞掉');
+
+    assert.deepEqual(loadPluginConfig(path.join(dir, 'missing')), {});
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrapCore：默认自动装配 identity，pre-step 注入 L0', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
+  const dir = emptyConfigDir();
+  try {
+    const core = await bootstrapCore({}, { adapter, scope: 'qq:auto', presets: ['qq-chat-v2'], configDir: dir });
+    assert.ok(core.identity, 'identity 应被自动装配');
+    const query = userMessage('m1', '小鲸鱼是谁呀');
+    const result = await core.onPreStep({
+      sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query],
+    });
+    assert.equal(result.action, 'inject');
+    assert.match(result.text, /\[identity\]/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrapCore：identity=false 关掉 L0；显式 l0Provider 优先于自动装配', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
+  const dir = emptyConfigDir();
+  const query = userMessage('m1', '小鲸鱼是谁呀');
+  try {
+    const noIdentity = await bootstrapCore({}, {
+      adapter, scope: 'qq:auto', presets: ['qq-chat-v2'], identity: false, configDir: dir,
+    });
+    assert.equal(noIdentity.identity, null);
+    const r1 = await noIdentity.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    assert.ok(!r1.text || !r1.text.includes('[identity]'), 'identity=false 时不得注入 L0');
+
+    const custom = await bootstrapCore({}, {
+      adapter, scope: 'qq:auto', presets: ['qq-chat-v2'], l0Provider: async () => ({ text: 'CUSTOM-L0' }), configDir: dir,
+    });
+    assert.equal(custom.identity, null, '显式 l0Provider 时不再自动装 identity');
+    const r2 = await custom.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    assert.match(r2.text, /CUSTOM-L0/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

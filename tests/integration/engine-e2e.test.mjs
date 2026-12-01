@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { createEngineAdapter, loadEngineService } from '../../src/adapters/memory-engine.js';
+import { bootstrapCore } from '../../src/host/dsh-plugin.js';
 import { createPceCore } from '../../src/core/pipeline.js';
 import { createCaptureQueue, createMemoryQueueStore } from '../../src/core/capture.js';
 
@@ -108,6 +109,42 @@ test('真引擎：跨 scope 不串味 + 纠正走 history 版本链', { skip }, 
     assert.ok(version.deletionEpoch >= 1, '纠正必须让 deletionEpoch 前进');
   } finally {
     service.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('内置 engine 模式：bootstrapCore 自动接引擎 + 自动装 identity', { skip }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-auto-'));
+  const databasePath = path.join(dir, 'memory.db');
+  const seed = await loadEngineService({ engineDir, databasePath, defaultScope: SCOPE });
+  seed.writeStructured({
+    memoryType: 'fact',
+    canonicalText: '我叫小鲸鱼',
+    sourceType: 'user_explicit',
+  }, { scope: SCOPE });
+  seed.close();
+
+  let core = null;
+  try {
+    core = await bootstrapCore({}, {
+      engineDir,
+      databasePath,
+      scope: SCOPE,
+      presets: ['qq-chat-v2'],
+      configDir: dir,
+    });
+    assert.ok(core?.identity, 'engine 模式下应自动装配 identity');
+    const result = await core.onPreStep({
+      sessionId: 's1',
+      turnId: 1,
+      preset: 'qq-chat-v2',
+      messages: [userMessage('m1', '小鲸鱼是谁')],
+    });
+    assert.equal(result.action, 'inject');
+    assert.match(result.text, /\[identity\]/);
+    assert.match(result.text, /小鲸鱼/);
+  } finally {
+    core?.adapter?.service?.close?.();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

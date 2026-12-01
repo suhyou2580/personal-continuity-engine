@@ -118,6 +118,14 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 **默认是空转的**：没有配置 Memory Adapter 时，插件只注册监听、不注入、不捕获，
 不会与 Memory Engine 的自动注入打架。
 
+**两种启用方式**（配置写在 `config.json`，优先级 `rowConfig > config.json`）：
+
+1. **内置 engine 模式**（同机部署 anchor-memory 时最省事）：只填 `engineDir` + `databasePath` +
+   `scope`，插件会自己加载引擎 service、包成 Adapter，并**自动装配 L0**（`identity !== false`）。
+2. **自定义 Adapter**：填 `adapterModule` 指向导出 `createAdapter()` 的模块。
+
+`identity=false` 可关闭 L0；显式传 `l0Provider` 时优先于自动装配。
+
 ---
 
 ## Repository layout
