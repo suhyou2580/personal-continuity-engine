@@ -103,6 +103,13 @@ The 42-case suite runs twice:
 
 ```bash
 npm run eval    # writes docs/eval.md and docs/eval.json
+
+# LLM-tier eval (no network needed, validates the pipeline end-to-end):
+PCE_EVAL_LLM=fake npm run eval        # → docs/eval-llm.md, synthesizer: fake-llm
+
+# LLM-tier eval against a real OpenAI-compatible endpoint (DeepSeek / vLLM / …):
+PCE_EVAL_LLM=live PCE_LLM_BASE_URL=https://api.deepseek.com/v1 \
+  PCE_LLM_API_KEY=... PCE_LLM_MODEL=deepseek-chat npm run eval
 ```
 
 Last deterministic run (`synthesizer: deterministic`):
@@ -117,6 +124,8 @@ Last deterministic run (`synthesizer: deterministic`):
 
 Caveat: positive messages contain the target keywords, so the hit rate measures **path
 correctness**, not semantic recall quality. See [`docs/eval.md`](docs/eval.md) for the breakdown.
+LLM-tier runs (`PCE_EVAL_LLM=fake|live`) write [`docs/eval-llm.md`](docs/eval-llm.md); the fake
+mode is committed as proof that the LLM pipeline runs, a real-model run needs your API key.
 
 ---
 

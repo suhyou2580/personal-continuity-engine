@@ -17,6 +17,8 @@ import { createFakeAdapter } from '../src/core/memory-adapter.js';
 import { createIdentity, createMemoryStore, defaultSynthesizer } from '../src/core/identity.js';
 import { createPceCore } from '../src/core/pipeline.js';
 import { createCaptureQueue, createMemoryQueueStore } from '../src/core/capture.js';
+import { createLlmSynthesizer } from '../src/adapters/llm-synthesizer.js';
+import { createOpenAiCompatibleSynthesizer } from '../src/adapters/openai-synthesizer.js';
 import { computeMetrics, renderMarkdown } from './eval-lib.mjs';
 import { CONTINUITY_CASES } from '../tests/fixtures/continuity-cases.mjs';
 
@@ -35,13 +37,47 @@ function findEngineDir() {
   return candidates.find((dir) => fs.existsSync(path.join(dir, 'src', 'service.js'))) ?? null;
 }
 
+/** 评测用的 L0 合成器：deterministic（默认）/ fake（占位，验证管线）/ live（真模型）。 */
+function buildSynthesizer(mode) {
+  if (mode === 'deterministic') {
+    return { synthesizer: defaultSynthesizer, label: 'deterministic' };
+  }
+  if (mode === 'fake') {
+    const fakeLlm = {
+      stream() {
+        return (async function* gen() {
+          yield { type: 'text-delta', index: 0, text: '（评测占位）小鲸鱼，讨厌香菜，住在电脑里。' };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+    };
+    return {
+      synthesizer: createLlmSynthesizer({ llm: fakeLlm, provider: 'fake', model: 'fake' }),
+      label: 'fake-llm',
+    };
+  }
+  if (mode === 'live') {
+    const baseUrl = process.env.PCE_LLM_BASE_URL;
+    const apiKey = process.env.PCE_LLM_API_KEY;
+    const model = process.env.PCE_LLM_MODEL;
+    if (!baseUrl || !apiKey || !model) {
+      throw new Error('live 模式需要 PCE_LLM_BASE_URL / PCE_LLM_API_KEY / PCE_LLM_MODEL');
+    }
+    return {
+      synthesizer: createOpenAiCompatibleSynthesizer({ baseUrl, apiKey, model, maxChars: 600 }),
+      label: `live:${model}`,
+    };
+  }
+  throw new Error(`未知 PCE_EVAL_LLM=${mode}（可选 deterministic / fake / live）`);
+}
+
 async function loadEngine(engineDir) {
   const module = await import(pathToFileURL(path.join(engineDir, 'src', 'service.js')).href);
   return module.createMemoryService;
 }
 
 /** 用真引擎跑一条用例，返回评测需要的观察值。 */
-async function runCaseWithEngine(testCase, createMemoryService, engineDir) {
+async function runCaseWithEngine(testCase, createMemoryService, engineDir, synthesizer) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-eval-'));
   const databasePath = path.join(dir, 'memory.db');
   const service = createMemoryService({
@@ -81,7 +117,7 @@ async function runCaseWithEngine(testCase, createMemoryService, engineDir) {
 
     const { createEngineAdapter } = await import('../src/adapters/memory-engine.js');
     const adapter = createEngineAdapter({ service });
-    const identity = createIdentity({ adapter, store: createMemoryStore(), now: NOW, synthesizer: defaultSynthesizer });
+    const identity = createIdentity({ adapter, store: createMemoryStore(), now: NOW, synthesizer });
     const core = createPceCore({
       adapter,
       queue: createCaptureQueue({ store: createMemoryQueueStore(), now: NOW }),
@@ -122,26 +158,30 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  const mode = process.env.PCE_EVAL_LLM ?? 'deterministic';
+  const { synthesizer, label } = buildSynthesizer(mode);
   const createMemoryService = await loadEngine(engineDir);
   const outcomes = [];
   for (const testCase of CONTINUITY_CASES) {
-    outcomes.push(await runCaseWithEngine(testCase, createMemoryService, engineDir));
+    outcomes.push(await runCaseWithEngine(testCase, createMemoryService, engineDir, synthesizer));
   }
   const metrics = computeMetrics(CONTINUITY_CASES, outcomes);
   const meta = {
     generatedAt: new Date().toISOString(),
     engine: engineDir,
-    synthesizer: process.env.PCE_EVAL_SYNTHESIZER ?? 'deterministic',
+    synthesizer: label,
   };
   const docsDir = path.join(ROOT, 'docs');
   fs.mkdirSync(docsDir, { recursive: true });
-  fs.writeFileSync(path.join(docsDir, 'eval.md'), renderMarkdown(metrics, meta), 'utf8');
-  fs.writeFileSync(path.join(docsDir, 'eval.json'), JSON.stringify({ meta, metrics }, null, 2), 'utf8');
+  const suffix = mode === 'deterministic' ? '' : '-llm';
+  fs.writeFileSync(path.join(docsDir, `eval${suffix}.md`), renderMarkdown(metrics, meta), 'utf8');
+  fs.writeFileSync(path.join(docsDir, `eval${suffix}.json`), JSON.stringify({ meta, metrics }, null, 2), 'utf8');
 
+  console.log(`模式 ${label}`);
   console.log(`用例 ${metrics.total}（正例 ${metrics.positive} / 负例 ${metrics.negative}）`);
   console.log(`召回命中率 ${metrics.retrieval_hit_rate}%  注入正确率 ${metrics.injection_ok_rate}%  负例误注入 ${metrics.false_positive}`);
   console.log(`平均 token ${metrics.avg_tokens}  最大 token ${metrics.max_tokens}`);
-  console.log('已写入 docs/eval.md 与 docs/eval.json');
+  console.log(`已写入 docs/eval${suffix}.md 与 docs/eval${suffix}.json`);
 }
 
 main().catch((error) => {

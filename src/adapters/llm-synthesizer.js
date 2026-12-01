@@ -10,7 +10,7 @@
  *   - 只做一次调用、不带工具、不带历史：L0 合成是旁路整理，不是对话。
  */
 
-const DEFAULT_SYSTEM = [
+export const DEFAULT_SYSTEM = [
   '你是个人连续性引擎的 L0 身份摘要合成器。',
   '输入是一组已经确认的长期事实（每行格式：- <节点id> [类型] 内容）。',
   '任务：把它们压缩成一段中文第二人称/第一人称混合的简短摘要（不超过 {maxChars} 字），',
@@ -18,7 +18,8 @@ const DEFAULT_SYSTEM = [
   '禁止：编造输入里没有的信息；禁止输出节点 id；禁止解释你在做什么；禁止使用 Markdown。',
 ].join('\n');
 
-function normalizeFacts(facts = [], maxFacts = 20, maxCharsPerFact = 80) {
+/** 事实 → 给模型的行（也用于 referencedIds：id 只取真实输入）。 */
+export function normalizeFacts(facts = [], maxFacts = 20, maxCharsPerFact = 80) {
   return facts
     .filter((fact) => fact && typeof fact.text === 'string' && fact.text.trim().length > 0)
     .slice(0, maxFacts)
@@ -26,6 +27,19 @@ function normalizeFacts(facts = [], maxFacts = 20, maxCharsPerFact = 80) {
       nodeId: fact.nodeId ?? null,
       line: `- ${fact.nodeId ?? '?'} [${fact.type ?? 'fact'}] ${fact.text.trim().slice(0, maxCharsPerFact)}`,
     }));
+}
+
+/** 模型输出 → 可注入摘要：去围栏标记、压空白、截断；空结果抛错。 */
+export function cleanSummary(text, maxChars = 600) {
+  const summary = String(text ?? '')
+    // 只去掉代码围栏标记本身，保留围栏里的内容（模型常把摘要包在 ``` 里）。
+    .replace(/```[a-zA-Z]*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[-、,，\s]+/, '')
+    .trim()
+    .slice(0, maxChars);
+  if (summary.length === 0) throw new Error('L0 LLM 合成结果为空');
+  return summary;
 }
 
 /**
@@ -83,14 +97,7 @@ export function createLlmSynthesizer(options = {}) {
         : finished.kind;
       throw new Error(`L0 LLM 合成失败：${message}`);
     }
-    const summary = text
-      // 只去掉代码围栏标记本身，保留围栏里的内容（模型常把摘要包在 ``` 里）。
-      .replace(/```[a-zA-Z]*/g, ' ')
-      .replace(/\s+/g, ' ')
-      .replace(/^[-、,，\s]+/, '')
-      .trim()
-      .slice(0, maxChars);
-    if (summary.length === 0) throw new Error('L0 LLM 合成结果为空');
+    const summary = cleanSummary(text, maxChars);
     return {
       summary,
       // 只保留真实存在于本次输入里的 id，绝不采用模型可能编造的 id。

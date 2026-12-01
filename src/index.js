@@ -36,6 +36,7 @@ export {
 } from './core/memory-adapter.js';
 export { createEngineAdapter, loadEngineService } from './adapters/memory-engine.js';
 export { createLlmSynthesizer } from './adapters/llm-synthesizer.js';
+export { createOpenAiCompatibleSynthesizer } from './adapters/openai-synthesizer.js';
 export {
   L0_STATUS,
   createMemoryStore,
