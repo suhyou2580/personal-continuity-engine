@@ -1,6 +1,6 @@
 {
   "name": "personal-continuity-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.",
@@ -12,12 +12,14 @@
     ".": "./src/index.js",
     "./core/*": "./src/core/*.js",
     "./host": "./src/host/dsh-plugin.js",
+    "./adapters/*": "./src/adapters/*.js",
     "./package.json": "./package.json"
   },
   "files": [
     "src/*.js",
     "src/core/*.js",
     "src/host/*.js",
+    "src/adapters/*.js",
     "README.md",
     "DECISIONS.md"
   ],

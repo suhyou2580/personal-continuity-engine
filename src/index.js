@@ -29,6 +29,7 @@ export {
   assertAdapter,
   createFakeAdapter,
 } from './core/memory-adapter.js';
+export { createEngineAdapter, loadEngineService } from './adapters/memory-engine.js';
 export {
   RETRIEVER_DEFAULTS,
   normalizeCandidate,

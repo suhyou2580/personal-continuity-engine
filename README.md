@@ -5,8 +5,8 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/core/`](src/core) with **95 passing tests** (`npm test`). Host wiring and the real
-Memory Engine adapter come next (see Roadmap).
+[`src/`](src) with **107 passing tests** (`npm test`), including an end-to-end run against a
+real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture).
 
 ---
 
@@ -74,6 +74,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/capture.js` | capture plan (skip / direct / queue) + Pending Queue state machine (`pending → persisted → extracting → done / failed`) with write retries and visible failures |
 | `src/core/pipeline.js` | orchestration: `onPreStep` (gate → buffer → L0 → retrieve → compose) / `onTurnEnd` (capture) / `commit` / `drainCaptures`; preset + scope gating, per-turn dedupe |
 | `src/host/dsh-plugin.js` | cordis wiring: `agent/pre-step` → `onPreStep` (inject one labeled message), `session/event` `turn/start|turn/end` → core; **never registers `session/flush`** |
+| `src/adapters/memory-engine.js` | real Memory Engine binding: field mapping, error normalization, scope pass-through; targets `anchor-memory ≥ 1.4.0` (`search` / `commitUsage` / `history` / `scopeVersion` / `source_refs`) |
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
