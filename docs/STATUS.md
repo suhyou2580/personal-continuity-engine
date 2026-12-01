@@ -1,4 +1,4 @@
-# PCE 项目状态（自动生成前的快照，手动维护）
+# PCE 项目状态（手动维护的快照）
 
 > 本文件是"一眼看清现在到哪了"的入口。设计依据见 [DECISIONS.md](../DECISIONS.md)，
 > 模块细节见 [src/README.md](../src/README.md)，评测数字见 [docs/eval.md](eval.md)。
@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| PCE 版本 | 0.15.0（`package.json`） |
+| PCE 版本 | 0.15.1（`package.json`） |
 | 引擎版本 | anchor-memory 1.5.0（迁移 001–004） |
 | 测试 | `npm test` → **223 / 223 通过** |
 | 评测（确定性） | 召回 100%（33/33）、注入正确 100%（42/42）、误注入 0、均 62.6 token |
