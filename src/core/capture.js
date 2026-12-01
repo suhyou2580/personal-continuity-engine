@@ -13,6 +13,7 @@
  */
 
 import { cheapGate } from './cheap-gate.js';
+import { inspectUserTurn } from './envelope.js';
 
 export const CAPTURE_STATUS = Object.freeze({
   PENDING: 'pending',
@@ -53,6 +54,7 @@ function buildCandidate(input, gate) {
   if (messages.length === 0) return null;
   if (input.sessionId === undefined || input.turnId === undefined) return null;
   const now = input.now ?? (() => new Date());
+  const inspected = inspectUserTurn(messages);
   return {
     captureId: captureIdOf(input.sessionId, input.turnId),
     sessionId: String(input.sessionId),
@@ -66,6 +68,8 @@ function buildCandidate(input, gate) {
       source: message?.source ?? null,
     })),
     query: String(input.query ?? '').slice(0, 500),
+    // 1A：桥接快照的可信消息 id → 将来写记忆时的 source_refs（最多 5 条）。
+    sourceRefs: (inspected.envelope?.messageIds ?? []).slice(-5).map((id) => `qq:msg:${id}`),
     signals: [...(gate?.signals ?? [])],
     direct: Boolean(gate?.direct),
     status: CAPTURE_STATUS.PENDING,

@@ -515,6 +515,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 |---|---|---|
 | §2 事件契约 / 不注册 `session/flush` | `src/host/dsh-plugin.js` | `tests/integration/dsh-host.test.mjs` |
 | §2.5 捕获状态机（pending→persisted，重试 ×3） | `src/core/capture.js` + Turn Buffer | `tests/unit/capture.test.mjs`、`turn-buffer.test.mjs` |
+| 1A 桥接 messageId → source_refs | `src/core/envelope.js#extractEnvelopeSnapshot`、`capture.js#buildCandidate` | `tests/unit/envelope-meta.test.mjs` |
 | §3.3 预算与组装 | `src/core/budget.js`、`composer.js` | `budget.test.mjs`、`composer.test.mjs` |
 | §4 L0 准入 / 两版本 / single-flight / 写前复检 / 超时不回退 | `src/core/identity.js` | `tests/unit/identity.test.mjs` |
 | §4.4 LLM 合成（可选） | `src/adapters/llm-synthesizer.js` | `tests/unit/llm-synthesizer.test.mjs` |
@@ -528,7 +529,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | 阶段 | 状态 | 说明 |
 |---|---|---|
 | 0 契约冻结 | ✅ | 本文 v0.3 |
-| 1A 桥接 identity/messageId | ⏳ 未做 | 依赖桥接侧事件字段，PCE 侧接口已留 |
+| 1A 桥接 identity/messageId | 🟡 部分 | **messageId ✅**：从桥接快照取可信 `messageId/seq/userId`，捕获候选带 `source_refs=qq:msg:<id>`，注入结果带 `messageIds`；**userId → scope 未接**（等桥接侧给出会话 key） |
 | 1B 引擎 per-user scope | ⏳ 未做 | 引擎已支持任意 scope；"每用户独立库"策略未落地 |
 | 2 引擎接口 + 迁移 | ✅ | Engine v1.3.0 / v1.4.0 / v1.5.0 |
 | 3 Host Adapter / 捕获链 | ✅ | — |
@@ -556,6 +557,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 3. **安装激活需要重启宿主**：运行中的进程无法热加载新 bundle（实测新进程 import/require 均正常）。
 4. **L0 缓存持久化**：`createTableStore` 已把宿主 `storageDomain` 表适配好（测试用真 SQLite 表验证过重建后命中），但**宿主侧 open 域尚未接线**（需要宿主传 `identityTable`），默认仍走内存。
 5. **敏感事实不自动注入**：引擎默认不长期保存健康类事实、PCE 默认不注入敏感记忆；评测里的健康类用例已替换为中性事实（这是隐私设计，不是缺陷）。
+6. **1A 的 userId → scope 未接**：桥接快照能取到 `userId`，但快照里没有可靠的"会话 key"（群/私聊），所以自动 scope 推导暂缓，默认仍用配置的固定 scope。
 
 ---
 
@@ -570,3 +572,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.5 | 2026-12-02 | PCE 级评测（确定性档）落地：`scripts/eval-pce.mjs` + `docs/eval.md`；C.3/C.5 更新；补第 5 条已知差距（敏感事实不自动注入是设计） |
 | v0.6 | 2026-12-02 | LLM 档评测管线：`PCE_EVAL_LLM=fake|live` + OpenAI 兼容合成器（零依赖 fetch）+ `docs/eval-llm.md`；真模型档仍需 API key |
 | v0.7 | 2026-12-02 | L0 缓存持久化适配：`createTableStore`（宿主 storageDomain 表 → 同步 KV）；测试用真 SQLite 验证重启命中；宿主 open 域仍未接线 |
+| v0.8 | 2026-12-02 | 1A 部分落地：桥接快照取 `messageId/seq/userId` → 捕获候选 `source_refs`、注入结果 `messageIds`；userId→scope 未接（C.5-6） |

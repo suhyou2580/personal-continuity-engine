@@ -165,6 +165,8 @@ export function createPceCore(deps = {}) {
         packageId,
         scope,
         query: inspected.query,
+        // 1A：桥接快照里的可信消息 id（诊断/审计用；捕获链路另存为 source_refs）。
+        messageIds: inspected.envelope?.messageIds ?? [],
         l0Included: packed.l0Included,
         dropped: packed.dropped,
         truncated: packed.truncated,

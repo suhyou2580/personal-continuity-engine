@@ -98,6 +98,44 @@ function clipQuery(text) {
 }
 
 /**
+ * 从信封快照里取"可信的消息身份"（1A：桥接 identity / messageId）。
+ *
+ * 为什么值得单独抽：桥接快照里的 `messageId`/`seq`/`userId` 是**桥接侧给的**，
+ * 不是模型生成的；捕获链路把它们作为 source_refs 记下来，日后才能回答
+ * "这条记忆是哪条消息写进来的"。
+ *
+ * @returns {{ messages: Array<{text: string, sender: string|null, userId: string|null, messageId: string|null, seq: number|null}>, messageIds: string[], senderIds: string[] }}
+ */
+export function extractEnvelopeSnapshot(text) {
+  const raw = String(text ?? '');
+  const markerAt = raw.indexOf(SNAPSHOT_MARKER);
+  const scope = markerAt >= 0 ? raw.slice(markerAt + SNAPSHOT_MARKER.length) : raw;
+  const snapshot = parseSnapshot(scope);
+  const list = Array.isArray(snapshot?.messages) && snapshot.messages.length > 0
+    ? snapshot.messages
+    : Array.isArray(snapshot?.recent)
+      ? snapshot.recent
+      : [];
+  const messages = [];
+  for (const item of list.slice(-SNAPSHOT_MAX_MESSAGES)) {
+    const content = String(item?.text ?? '').trim();
+    if (content.length === 0) continue;
+    messages.push({
+      text: content,
+      sender: item?.sender != null ? String(item.sender) : null,
+      userId: item?.userId != null ? String(item.userId) : null,
+      messageId: item?.messageId != null && String(item.messageId).length > 0 ? String(item.messageId) : null,
+      seq: Number.isSafeInteger(item?.seq) ? item.seq : null,
+    });
+  }
+  return {
+    messages,
+    messageIds: messages.map((item) => item.messageId).filter(Boolean),
+    senderIds: messages.map((item) => item.userId).filter(Boolean),
+  };
+}
+
+/**
  * 从消息列表里取出"本轮真正的用户输入"。
  * @param {Array<{role?:string, content?:Array, source?:{kind?:string}, id?:string}>} messages
  * @returns {string} query；拿不到时返回空串
@@ -116,6 +154,7 @@ export function inspectUserTurn(messages) {
     query: '',
     messageId: null,
     isEnvelope: false,
+    envelope: null,
     skippedRuntimeContext: 0,
     skipped: [],
   };
@@ -139,12 +178,19 @@ export function inspectUserTurn(messages) {
       continue;
     }
     const envelope = isEnvelopeText(text);
+    const snapshot = envelope ? extractEnvelopeSnapshot(text) : null;
     const candidate = envelope ? extractEnvelopeMessages(text) : text;
     const query = clipQuery(candidate);
     if (query.length >= 2) {
       result.query = query;
-      result.messageId = typeof message.id === 'string' ? message.id : null;
+      // 优先信桥接快照里的 messageId（可信身份）；没有才退回 DSH 消息 id。
+      result.messageId = snapshot?.messageIds?.length > 0
+        ? snapshot.messageIds[snapshot.messageIds.length - 1]
+        : (typeof message.id === 'string' ? message.id : null);
       result.isEnvelope = envelope;
+      result.envelope = snapshot && snapshot.messages.length > 0
+        ? { messageIds: snapshot.messageIds, senderIds: snapshot.senderIds }
+        : null;
       return result;
     }
     result.skipped.push(envelope ? 'envelope_without_messages' : 'too_short');

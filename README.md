@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **206 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **212 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -66,7 +66,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | Module | Responsibility |
 |---|---|
 | `src/core/text.js` | normalization + conservative token estimate |
-| `src/core/envelope.js` | extracts the *real* user utterance from host messages (skips runtime-context blocks, unwraps the QQ bridge envelope) |
+| `src/core/envelope.js` | extracts the *real* user utterance from host messages (skips runtime-context blocks, unwraps the QQ bridge envelope) **and the bridge's trusted `messageId`/`userId`** (fed into capture `source_refs`) |
 | `src/core/turn-buffer.js` | bounded in-memory per-turn message buffer (8 turns / 32 msgs / 256 KB / 10 min TTL) |
 | `src/core/cheap-gate.js` | zero-cost capture gate (six signal families, explicit directives bypass the queue) |
 | `src/core/budget.js` | unified budget ledger (L0 300 / L1 700 / L2 400 / L3 0, total 1400) |
@@ -199,7 +199,7 @@ See [src/README.md](src/README.md) for the intended module boundaries and
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Backend audit and interface confirmation | ✅ |
-| 1A | Host connector passes trusted identity + message id | ⏳ |
+| 1A | Host connector passes trusted identity + message id | 🟡 messageId ✅ / userId→scope ⏳ |
 | 1B | Memory Engine gains per-user scope isolation (with cross-user tests) | ⏳ |
 | 2 | Backend adapter contract: `search` / `commit_usage` / `history` / `scope_version` / `source_refs` | ✅ engine v1.5.0 |
 | 3 | Host adapter, turn buffer, `turn/end` capture chain | ✅ |
