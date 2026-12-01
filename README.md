@@ -101,6 +101,21 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 
 ---
 
+## Install (DSH bundle)
+
+```powershell
+# 1) 安装（会写入 profile 依赖并挂上 bundle 补丁）
+#    plugin_manager action=install_bundle target=<本目录绝对路径>
+# 2) 重启 Harness 让新包生效（运行中的进程无法热加载新安装的包）
+# 3) 要真正启用：复制 config.example.json → config.json，配 adapterModule，
+#    并先把 Memory Engine 的 adapter.autoInject 关掉（一个请求只能有一个注入主体）
+```
+
+**默认是空转的**：没有配置 Memory Adapter 时，插件只注册监听、不注入、不捕获，
+不会与 Memory Engine 的自动注入打架。
+
+---
+
 ## Repository layout
 
 ```

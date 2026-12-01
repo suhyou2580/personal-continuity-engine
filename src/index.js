@@ -7,6 +7,11 @@
 
 export const PACKAGE_VERSION = '0.1.0';
 
+// DSH bundle 入口需要 name/apply（与 anchor-memory 相同的插件形态）；
+// 库使用方仍然从 "." 拿到 core 下的纯逻辑。
+export { name, apply } from './host/dsh-plugin.js';
+export { default } from './host/dsh-plugin.js';
+
 export { ERROR_CODES, PceError, asPceError } from './core/errors.js';
 export { normalizeText, estimateTokens, clipText, joinLines } from './core/text.js';
 export {

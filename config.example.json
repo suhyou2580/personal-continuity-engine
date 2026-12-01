@@ -1,0 +1,27 @@
+{
+  "_comment": "复制为 config.json 后生效。不配置 adapterModule / adapter 时插件空转（不注入、不捕获）。",
+  "_comment2": "启用顺序：1) 关掉 anchor-memory 的 adapter.autoInject；2) 配好 adapterModule；3) 重启宿主。",
+
+  "presets": ["qq-chat", "qq-chat-v2"],
+  "scope": "qq:owner",
+
+  "adapterModule": "",
+  "adapterOptions": {
+    "engineDir": "D:/QQ(BOT)/plug-in/anchor-memory",
+    "databasePath": "D:/QQ(BOT)/plug-in/anchor-memory/data/anchor-memory.db",
+    "defaultScope": "qq:owner"
+  },
+
+  "maxCandidates": 20,
+  "maxItems": 8,
+  "maxLineChars": 120,
+  "includeHistorical": false,
+
+  "budgetCaps": {
+    "l0": { "max": 300, "target": 200 },
+    "l1": { "max": 700, "target": 300 },
+    "l2": { "max": 400, "target": 100 },
+    "l3": { "max": 0, "target": 0 },
+    "total": { "max": 1400, "target": 600 }
+  }
+}

@@ -1,0 +1,17 @@
+# Personal Continuity Engine —— DSH bundle patch
+#
+# 安装：plugin_manager action=install_bundle target=<本目录绝对路径>
+#   → 会把本包写进 profile 的依赖，并插入下面这一行。
+#
+# 设计取舍（与 anchor-memory 一致）：
+#   本插件**不导出 Config schema**（schema 依赖 schemastery，会让插件目录引入外部依赖），
+#   所有可调参数通过 config.json / 环境变量提供，见 config.example.json。
+#   因此这里**不要**写 config: —— 需要配置时由宿主侧在 profile patch 里覆盖。
+#
+# 重要：默认配置下本插件是**空转**的——
+#   没有 Memory Adapter 时不注入、不捕获，也不会与 anchor-memory 的自动注入打架。
+#   要真正启用，需在 config.json 里配置 adapterModule / adapter，并把引擎的
+#   adapter.autoInject 关掉（一个请求只允许一个注入主体）。
+- insert:
+    - id: personal-continuity-engine
+      name: personal-continuity-engine

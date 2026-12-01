@@ -1,25 +1,37 @@
 {
   "name": "personal-continuity-engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.",
   "engines": {
     "node": ">=22.5"
   },
-  "main": "./src/index.js",
+  "main": "./src/host/dsh-plugin.js",
   "exports": {
-    ".": "./src/index.js",
+    ".": "./src/host/dsh-plugin.js",
+    "./lib": "./src/index.js",
     "./core/*": "./src/core/*.js",
     "./host": "./src/host/dsh-plugin.js",
     "./adapters/*": "./src/adapters/*.js",
     "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "meta": {
+    "title": "个人连续性引擎",
+    "description": "为 Agent 提供跨会话的个人连续性：身份摘要、经历检索、决策脉络与统一上下文预算。"
   },
   "files": [
     "src/*.js",
     "src/core/*.js",
     "src/host/*.js",
     "src/adapters/*.js",
+    "cordis.patch.yml",
+    "config.example.json",
     "README.md",
     "DECISIONS.md"
   ],
