@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **161 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **175 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -125,6 +125,11 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 2. **自定义 Adapter**：填 `adapterModule` 指向导出 `createAdapter()` 的模块。
 
 `identity=false` 可关闭 L0；显式传 `l0Provider` 时优先于自动装配。
+
+**L0 合成器**默认是确定性拼接（零成本、可测试）。要改用模型：`config.json` 里写
+`synthesizer: "llm"` + `synthesizerProvider` + `synthesizerModel`，插件会用宿主的 `llm` 服务
+做一次旁路合成；宿主没有 `llm` 服务时自动降级为默认拼接（不会让插件失效）。
+`referencedIds` 只取自输入事实，**不解析模型输出里的 id**（防编造）。
 
 ---
 

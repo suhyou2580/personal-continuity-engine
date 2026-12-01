@@ -20,6 +20,7 @@ import { createPceCore } from '../core/pipeline.js';
 import { createCaptureQueue, createMemoryQueueStore } from '../core/capture.js';
 import { createIdentity, createMemoryStore, defaultSynthesizer } from '../core/identity.js';
 import { createEngineAdapter, loadEngineService } from '../adapters/memory-engine.js';
+import { createLlmSynthesizer } from '../adapters/llm-synthesizer.js';
 
 export const name = 'personal-continuity-engine';
 
@@ -198,15 +199,39 @@ async function resolveAdapter(config) {
   return null;
 }
 
-async function resolveSynthesizer(config) {
-  if (typeof config.synthesizer === 'function') return config.synthesizer;
+/**
+ * 合成器解析：函数注入 > "llm"（用宿主 llm 服务）> synthesizerModule > 默认确定性拼接。
+ * 返回 { synthesizer, reason }：reason 非空表示发生了降级，需要告警。
+ */
+async function resolveSynthesizer(config, ctx) {
+  if (typeof config.synthesizer === 'function') return { synthesizer: config.synthesizer, reason: null };
+  if (config.synthesizer === 'llm') {
+    const llm = typeof ctx?.get === 'function' ? ctx.get('llm') : null;
+    if (!llm || typeof llm.stream !== 'function') {
+      return { synthesizer: defaultSynthesizer, reason: 'llm_unavailable' };
+    }
+    if (!config.synthesizerProvider || !config.synthesizerModel) {
+      return { synthesizer: defaultSynthesizer, reason: 'llm_model_not_configured' };
+    }
+    return {
+      synthesizer: createLlmSynthesizer({
+        llm,
+        provider: config.synthesizerProvider,
+        model: config.synthesizerModel,
+        maxTokens: config.synthesizerMaxTokens,
+        maxChars: config.identityMaxChars,
+        timeoutMs: config.identityTimeoutMs ?? 8000,
+      }),
+      reason: null,
+    };
+  }
   if (typeof config.synthesizerModule === 'string' && config.synthesizerModule.length > 0) {
     const module = await importSpecifier(config.synthesizerModule);
     const factory = module.createSynthesizer ?? module.default;
     if (typeof factory !== 'function') throw new Error('synthesizerModule 必须导出 createSynthesizer() 或默认函数');
-    return factory(config.synthesizerOptions ?? {});
+    return { synthesizer: factory(config.synthesizerOptions ?? {}), reason: null };
   }
-  return defaultSynthesizer;
+  return { synthesizer: defaultSynthesizer, reason: null };
 }
 
 /**
@@ -232,10 +257,14 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
   // L0 默认自动装配（config.identity=false 关闭）；显式 l0Provider 优先。
   let identity = null;
   if (config.identity !== false && !config.l0Provider) {
+    const resolved = await resolveSynthesizer(config, ctx);
+    if (resolved.reason) {
+      logger.warn('L0 合成器降级为默认实现', { reason: resolved.reason });
+    }
     identity = createIdentity({
       adapter,
       store: config.identityStore ?? createMemoryStore(),
-      synthesizer: await resolveSynthesizer(config),
+      synthesizer: resolved.synthesizer,
       timeoutMs: config.identityTimeoutMs ?? 10000,
       now: config.now,
     });

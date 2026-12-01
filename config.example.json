@@ -19,6 +19,13 @@
   "maxLineChars": 120,
   "includeHistorical": false,
 
+  "_comment5": "L0 合成器：deterministic（默认，零成本）/ llm（用宿主 llm 服务，需填 provider+model）",
+  "synthesizer": "deterministic",
+  "synthesizerProvider": "",
+  "synthesizerModel": "",
+  "synthesizerMaxTokens": 300,
+  "identityMaxChars": 600,
+
   "budgetCaps": {
     "l0": { "max": 300, "target": 200 },
     "l1": { "max": 700, "target": 300 },

@@ -229,6 +229,43 @@ test('bootstrapCore：默认自动装配 identity，pre-step 注入 L0', async (
   }
 });
 
+test('bootstrapCore：synthesizer="llm" 时用宿主 llm 服务合成 L0；llm 缺失时降级', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
+  const dir = emptyConfigDir();
+  const query = userMessage('m1', '小鲸鱼是谁呀');
+  const fakeLlm = {
+    stream() {
+      return (async function* gen() {
+        yield { type: 'text-delta', index: 0, text: 'LLM 合成的身份' };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      })();
+    },
+  };
+  try {
+    const ctx = { get: (key) => (key === 'llm' ? fakeLlm : undefined) };
+    const withLlm = await bootstrapCore(ctx, {
+      adapter, scope: 'qq:auto', presets: ['qq-chat-v2'], configDir: dir,
+      synthesizer: 'llm', synthesizerProvider: 'deepseek', synthesizerModel: 'deepseek-chat',
+    });
+    const r1 = await withLlm.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    assert.match(r1.text, /LLM 合成的身份/);
+
+    // 宿主没有 llm 服务：降级为默认拼接，而不是整个插件失效
+    const noLlmCtx = { get: () => undefined };
+    const degraded = await bootstrapCore(noLlmCtx, {
+      adapter, scope: 'qq:auto', presets: ['qq-chat-v2'], configDir: dir,
+      synthesizer: 'llm', synthesizerProvider: 'deepseek', synthesizerModel: 'deepseek-chat',
+    });
+    assert.ok(degraded.identity, '降级后仍要有 identity');
+    const r2 = await degraded.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    assert.match(r2.text, /\[identity\]/);
+    assert.ok(!r2.text.includes('LLM 合成的身份'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('bootstrapCore：identity=false 关掉 L0；显式 l0Provider 优先于自动装配', async () => {
   const adapter = createFakeAdapter({ now: NOW });
   adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
