@@ -11,11 +11,13 @@
   "exports": {
     ".": "./src/index.js",
     "./core/*": "./src/core/*.js",
+    "./host": "./src/host/dsh-plugin.js",
     "./package.json": "./package.json"
   },
   "files": [
     "src/*.js",
     "src/core/*.js",
+    "src/host/*.js",
     "README.md",
     "DECISIONS.md"
   ],

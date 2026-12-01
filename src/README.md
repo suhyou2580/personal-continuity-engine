@@ -17,16 +17,17 @@
 | `core/composer.js` | 去重 → 分层（L1/L2）→ 预算裁剪（先压表示后丢弃）→ 注入包 | 非 active 不注入；无内容不注空头部；头部/条目共用一个总预算 |
 | `core/capture.js` | skip/direct/queue 三分支 + Pending Queue 状态机 | 写入 resolve 前不算入队；失败重试 3 次后记 failed 且不静默；重启可恢复 persisted |
 | `core/pipeline.js` | 把读路径与捕获链编成 `onPreStep / onTurnEnd / commit / drainCaptures` | preset+scope 门禁；同轮多 step 只注入一次；turn/end 异常不外抛 |
+| `host/dsh-plugin.js` | cordis 接线：pre-step 注入、turn/start/end 转给 core | **不注册 `session/flush`**；注入消息带 `personal-continuity` 来源标签；故障降级 |
 | `core/errors.js` | 稳定错误码 | 上层只认 code，不认后端措辞 |
 
 ## 尚未实现（按 DECISIONS §8 阶段推进）
 
 | 目录 | 职责 | 阶段 |
 |---|---|---|
-| `host-adapter/` | 宿主消息/身份 → PCE 输入（含 preset/scope 门禁） | 3 |
-| `capture/` | Turn Buffer 接线、Pending Queue 持久化、批处理调度 | 3–5 |
+| `cordis.patch.yml` | DSH bundle 安装入口（`plugin_manager install_bundle`） | 3 |
+| `capture/` 的持久化接线 | Pending Queue 落 `storageDomain`、批处理调度器（LLM 抽取） | 3–5 |
 | `identity/` | L0 合成、缓存、版本复检、失效传播 | 5 |
-| `composer/` 的真实接线 | 把 `core/composer.js` 接到 pre-step 与 L0 | 4 |
+| `composer/` 的真实接线 | 把 `core/composer.js` 接到 pre-step 与 L0（pre-step 已接，L0 未接） | 4–5 |
 | `budget/` | 预算接入宿主 tokenMeter（`core/budget.js` 已可用） | 4 |
 | `memory-adapter/` | 真实引擎绑定（替换 `core/memory-adapter.js` 的 fake） | 2 |
 

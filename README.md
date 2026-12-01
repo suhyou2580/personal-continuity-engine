@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/core/`](src/core) with **87 passing tests** (`npm test`). Host wiring and the real
+[`src/core/`](src/core) with **95 passing tests** (`npm test`). Host wiring and the real
 Memory Engine adapter come next (see Roadmap).
 
 ---
@@ -73,6 +73,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/composer.js` | dedupe → layer split (L1/L2) → budget trimming (shrink, then drop) → one injectable package with source + date tags |
 | `src/core/capture.js` | capture plan (skip / direct / queue) + Pending Queue state machine (`pending → persisted → extracting → done / failed`) with write retries and visible failures |
 | `src/core/pipeline.js` | orchestration: `onPreStep` (gate → buffer → L0 → retrieve → compose) / `onTurnEnd` (capture) / `commit` / `drainCaptures`; preset + scope gating, per-turn dedupe |
+| `src/host/dsh-plugin.js` | cordis wiring: `agent/pre-step` → `onPreStep` (inject one labeled message), `session/event` `turn/start|turn/end` → core; **never registers `session/flush`** |
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
