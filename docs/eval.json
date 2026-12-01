@@ -1,0 +1,533 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-01T16:56:38.764Z",
+    "engine": "D:/QQ(BOT)/plug-in/anchor-memory",
+    "synthesizer": "deterministic"
+  },
+  "metrics": {
+    "total": 42,
+    "positive": 33,
+    "negative": 9,
+    "retrieval_hit": 33,
+    "retrieval_hit_rate": 100,
+    "injection_ok": 42,
+    "injection_ok_rate": 100,
+    "false_positive": 0,
+    "forbidden_violations": 0,
+    "l0_expected": 9,
+    "l0_ok": 9,
+    "avg_tokens": 62.6,
+    "max_tokens": 83,
+    "categories": {
+      "identity": {
+        "total": 8,
+        "positive": 8,
+        "negative": 0,
+        "retrieval_hit_rate": 100,
+        "injection_ok_rate": 100,
+        "forbidden": 0,
+        "avg_tokens": 68
+      },
+      "project": {
+        "total": 10,
+        "positive": 10,
+        "negative": 0,
+        "retrieval_hit_rate": 100,
+        "injection_ok_rate": 100,
+        "forbidden": 0,
+        "avg_tokens": 75.8
+      },
+      "decision": {
+        "total": 8,
+        "positive": 7,
+        "negative": 1,
+        "retrieval_hit_rate": 100,
+        "injection_ok_rate": 100,
+        "forbidden": 0,
+        "avg_tokens": 59.1
+      },
+      "natural_recall": {
+        "total": 8,
+        "positive": 8,
+        "negative": 0,
+        "retrieval_hit_rate": 100,
+        "injection_ok_rate": 100,
+        "forbidden": 0,
+        "avg_tokens": 64.3
+      },
+      "negative": {
+        "total": 8,
+        "positive": 0,
+        "negative": 8,
+        "retrieval_hit_rate": null,
+        "injection_ok_rate": 100,
+        "forbidden": 0,
+        "avg_tokens": 42.6
+      }
+    },
+    "rows": [
+      {
+        "id": "identity_01",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 71
+      },
+      {
+        "id": "identity_02",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 65
+      },
+      {
+        "id": "identity_03",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "identity_04",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "identity_05",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 69
+      },
+      {
+        "id": "identity_06",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 61
+      },
+      {
+        "id": "identity_07",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 73
+      },
+      {
+        "id": "identity_08",
+        "category": "identity",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 71
+      },
+      {
+        "id": "project_01",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 71
+      },
+      {
+        "id": "project_02",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 79
+      },
+      {
+        "id": "project_03",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 79
+      },
+      {
+        "id": "project_04",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 77
+      },
+      {
+        "id": "project_05",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 77
+      },
+      {
+        "id": "project_06",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 75
+      },
+      {
+        "id": "project_07",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 73
+      },
+      {
+        "id": "project_08",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 75
+      },
+      {
+        "id": "project_09",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 83
+      },
+      {
+        "id": "project_10",
+        "category": "project",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 69
+      },
+      {
+        "id": "decision_01",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 59
+      },
+      {
+        "id": "decision_02",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "decision_03",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "decision_04",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 69
+      },
+      {
+        "id": "decision_05",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 73
+      },
+      {
+        "id": "decision_06",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": true,
+        "l0_ok": true,
+        "tokens": 71
+      },
+      {
+        "id": "decision_07",
+        "category": "decision",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "decision_08",
+        "category": "decision",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 0
+      },
+      {
+        "id": "natural_01",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 63
+      },
+      {
+        "id": "natural_02",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 67
+      },
+      {
+        "id": "natural_03",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 61
+      },
+      {
+        "id": "natural_04",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 61
+      },
+      {
+        "id": "natural_05",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 61
+      },
+      {
+        "id": "natural_06",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 69
+      },
+      {
+        "id": "natural_07",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 69
+      },
+      {
+        "id": "natural_08",
+        "category": "natural_recall",
+        "negative": false,
+        "retrieval_ok": true,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 63
+      },
+      {
+        "id": "negative_01",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 50
+      },
+      {
+        "id": "negative_02",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 40
+      },
+      {
+        "id": "negative_03",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 38
+      },
+      {
+        "id": "negative_04",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 43
+      },
+      {
+        "id": "negative_05",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 47
+      },
+      {
+        "id": "negative_06",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 43
+      },
+      {
+        "id": "negative_07",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 41
+      },
+      {
+        "id": "negative_08",
+        "category": "negative",
+        "negative": true,
+        "retrieval_ok": false,
+        "injection_ok": true,
+        "forbidden": false,
+        "l0_expected": false,
+        "l0_ok": true,
+        "tokens": 39
+      }
+    ]
+  }
+}

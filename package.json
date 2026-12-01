@@ -1,6 +1,6 @@
 {
   "name": "personal-continuity-engine",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.",
@@ -30,12 +30,15 @@
     "src/core/*.js",
     "src/host/*.js",
     "src/adapters/*.js",
+    "scripts/*.mjs",
+    "docs/*.md",
     "cordis.patch.yml",
     "config.example.json",
     "README.md",
     "DECISIONS.md"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "eval": "node scripts/eval-pce.mjs"
   }
 }

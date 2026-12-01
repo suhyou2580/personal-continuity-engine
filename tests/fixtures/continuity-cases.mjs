@@ -206,8 +206,10 @@ export const CONTINUITY_CASES = [
   },
   {
     id: 'natural_04', category: 'natural_recall',
-    memories: [mem('m1', 'fact', '我对花生过敏')],
-    message: '这个菜里有花生吗',
+    // 刻意不用健康/过敏类事实：引擎把这类判为 sensitive，默认不长期保存也不自动注入
+    //（这是隐私设计，不是缺陷）。这里用一条中性的长期事实测"自然回忆"。
+    memories: [mem('m1', 'fact', '我最近在学吉他')],
+    message: '吉他练得怎么样了',
     expect: { retrieval: true, injection: true, refs: ['m1'] },
   },
   {

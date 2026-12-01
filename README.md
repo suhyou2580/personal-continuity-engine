@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **190 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **194 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -84,12 +84,39 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
-npm test        # node --test, 190 cases, no dependencies
+npm test        # node --test, 194 cases, no dependencies
+npm run eval    # PCE-level eval against a real anchor-memory checkout
 ```
 
 Not implemented yet (explicitly tracked in `DECISIONS.md` appendix C.5):
-PCE-level evaluation with real models, `storageDomain`-backed L0 cache persistence,
+LLM-backed PCE-level evaluation, `storageDomain`-backed L0 cache persistence,
 bridge identity/messageId (phase 1A), engine per-user scope (phase 1B).
+
+---
+
+## Evaluation
+
+The 42-case suite runs twice:
+
+1. **Adapter-level regression** (`npm test`, fake adapter, zero LLM) — asserts wiring and state.
+2. **PCE-level eval** (`npm run eval`, **real anchor-memory**, temp DB per case) — produces numbers:
+
+```bash
+npm run eval    # writes docs/eval.md and docs/eval.json
+```
+
+Last deterministic run (`synthesizer: deterministic`):
+
+| Metric | Value |
+|---|---|
+| Retrieval hit rate (33 positives) | **100%** |
+| Injection correctness (42 cases) | **100%** |
+| False injections on 9 negatives | **0** |
+| Forbidden-content leaks | **0** |
+| Avg / max injected tokens | 62.6 / 83 |
+
+Caveat: positive messages contain the target keywords, so the hit rate measures **path
+correctness**, not semantic recall quality. See [`docs/eval.md`](docs/eval.md) for the breakdown.
 
 ---
 
