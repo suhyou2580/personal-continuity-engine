@@ -61,11 +61,17 @@ test('文档与代码对齐：DECISIONS 有实现进度附录，README 有已实
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   assert.match(readme, /What is implemented/);
   assert.match(readme, /Install \(DSH bundle\)/);
-  // 状态入口必须存在，且给出可执行的验证命令（不写死数字，避免每加一个测试就误报）
+  // 状态入口必须存在，且给出可执行的验证命令
   const status = fs.readFileSync(path.join(ROOT, 'docs', 'STATUS.md'), 'utf8');
   assert.match(status, /npm test/);
   assert.match(status, /npm run eval/);
   assert.match(status, /docs\/eval\.md/);
+
+  // 文档间的测试数必须一致（改测试后两处一起改，避免一处悄悄过期）
+  const readmeCount = /with \*\*(\d+) passing tests\*\*/.exec(readme)?.[1];
+  const statusCount = /\*\*(\d+) \/ \d+ 通过\*\*/.exec(status)?.[1];
+  assert.ok(readmeCount, 'README 必须写出测试数');
+  assert.equal(readmeCount, statusCount, 'README 与 STATUS 的测试数必须一致');
 });
 
 test('协议文件（DECISIONS/README/源码）无替换字符（编码体检）', () => {
