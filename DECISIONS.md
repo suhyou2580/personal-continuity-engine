@@ -517,6 +517,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | §2.5 捕获状态机（pending→persisted，重试 ×3） | `src/core/capture.js` + Turn Buffer | `tests/unit/capture.test.mjs`、`turn-buffer.test.mjs` |
 | 捕获闭环：入队 → 批处理抽取 → 写引擎 | `src/core/extraction.js` + host 自动触发 | `tests/unit/extraction.test.mjs`、`engine-e2e.test.mjs`（真引擎闭环） |
 | 队列/缓存持久化宿主入口 | `queueStoreModule` + `identityStoreModule` + `drainOnStart` | `dsh-host.test.mjs`（模块 store、非法导出、启动排空） |
+| 预算计价接宿主 tokenMeter | `src/adapters/token-meter.js` → `createBudgetLedger({estimate})` | `tests/unit/token-meter.test.mjs`（计价器生效、异常回退、装配层两种路径） |
 | 1A 桥接 messageId → source_refs | `src/core/envelope.js#extractEnvelopeSnapshot`、`capture.js#buildCandidate` | `tests/unit/envelope-meta.test.mjs` |
 | 1B per-user scope | `src/core/scope.js` + pipeline `scopeStrategy` | `tests/unit/scope-isolation.test.mjs` |
 | Host 配置透传（scopeStrategy 等） | `src/host/dsh-plugin.js#bootstrapCore` | `dsh-host.test.mjs`、`engine-e2e.test.mjs`（真引擎双用户隔离） |
@@ -582,3 +583,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.11 | 2026-12-02 | L0 持久化宿主入口：`identityStoreModule`（模块化 store）+ 示例 + 非法导出早失败；C.4-1/C.5-4 更新 |
 | v0.12 | 2026-12-02 | 捕获闭环补齐：`core/extraction.js` 批处理抽取调度器（默认规则抽取、无 scope 直接 fail、拒收算 skipped）；宿主 turn/end 后自动触发；真引擎闭环 e2e |
 | v0.13 | 2026-12-02 | 队列持久化宿主入口：`queueStoreModule` + `drainOnStart`（启动排空遗留候选）；非法导出早失败 |
+| v0.14 | 2026-12-02 | 预算计价接宿主 `tokenMeter`：`adapters/token-meter.js` + pipeline `measureTokens`；异常回退字符估算 |

@@ -23,6 +23,7 @@ import { createEngineAdapter, loadEngineService } from '../adapters/memory-engin
 import { createLlmSynthesizer } from '../adapters/llm-synthesizer.js';
 import { createTableStore } from '../adapters/table-store.js';
 import { createExtractionScheduler } from '../core/extraction.js';
+import { createTokenMeterMeasurer } from '../adapters/token-meter.js';
 
 export const name = 'personal-continuity-engine';
 
@@ -277,6 +278,20 @@ async function resolveQueueStore(config) {
   return createMemoryQueueStore();
 }
 
+/** 预算计价器：显式函数 > 宿主 tokenMeter > 自估算（返回 undefined 表示走默认）。 */
+function resolveMeasureTokens(config, ctx) {
+  if (typeof config.measureTokens === 'function') return config.measureTokens;
+  const meter = typeof ctx?.get === 'function' ? ctx.get('tokenMeter') : null;
+  if (meter && typeof meter.estimateMessage === 'function') {
+    try {
+      return createTokenMeterMeasurer({ tokenMeter: meter });
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 /**
  * 装配 core（导出以便测试与复用）。
  * 配置优先级：rowConfig（宿主 patch）> config.json。
@@ -335,6 +350,8 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
       maxItems: config.maxItems,
       maxLineChars: config.maxLineChars,
       includeHistorical: config.includeHistorical,
+      // 宿主 tokenMeter 可用时，预算按宿主计价器算（不可用则自估算）。
+      measureTokens: resolveMeasureTokens(config, ctx),
     },
     l0Provider,
     buffer: config.buffer,

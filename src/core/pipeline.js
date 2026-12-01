@@ -156,7 +156,11 @@ export function createPceCore(deps = {}) {
         includeHistorical: config.includeHistorical,
       });
 
-      const ledger = createBudgetLedger(config.budgetCaps ? { caps: config.budgetCaps } : {});
+      const ledger = createBudgetLedger({
+        ...(config.budgetCaps ? { caps: config.budgetCaps } : {}),
+        // 宿主 tokenMeter 可用时用它计价；否则退回字符估算。
+        ...(typeof config.measureTokens === 'function' ? { estimate: config.measureTokens } : {}),
+      });
       const packed = composePackage({
         l0: l0Text,
         candidates: retrieved.candidates,

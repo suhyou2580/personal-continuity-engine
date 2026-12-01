@@ -26,13 +26,13 @@
 | `adapters/llm-synthesizer.js` | L0 合成走宿主 `llm.stream` | 空结果/超时/失败抛错（identity 降级不注入）；id 只取输入 |
 | `adapters/openai-synthesizer.js` | L0 合成走 OpenAI 兼容端点 | 零依赖 fetch；错误不泄漏 key；同上的输入/输出约束 |
 | `adapters/table-store.js` | 把 storageDomain 的 KvTable 适配成 L0 同步 KV | 同步读、异步写、失败静默；返回值副本 |
+| `adapters/token-meter.js` | 预算计价接宿主 `tokenMeter.estimateMessage` | 宿主异常/非法值回退字符估算；绝不因计价器故障搞挂注入 |
 | `core/errors.js` | 稳定错误码 | 上层只认 code，不认后端措辞 |
 
 ## 还没做的（都在 DECISIONS 附录 C.5 有记录）
 
 | 项 | 说明 |
 |---|---|
-| 预算接宿主 `tokenMeter` | `core/budget.js` 自估算；宿主可注入真实计数 |
 | 群概况摘要（§10-5） | 当前决策：群 scope 无 L0 |
 | 独立 Provider 并发通道（§10-6） | L0 合成与回复共用宿主 `llm.stream` |
 | 真模型档 PCE 评测 | 管线已就绪（`PCE_EVAL_LLM=live`），需要 API key |
