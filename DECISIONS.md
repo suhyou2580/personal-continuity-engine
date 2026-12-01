@@ -151,6 +151,10 @@ session/event → turn/end
 
 ### 3.1 引擎现状（v1.2.0，作为 Adapter v0 基线）
 
+> **实现进度（v0.4 附录 C）**：本文 §3.2 的新增接口已在引擎 **v1.5.0** 全部落地
+> （`search` / `commitUsage` / `history` / `scopeVersion` / `source_refs`），
+> 迁移 002–004 已随版本发布。下文 v1.2.0 的描述保留为设计时的基线快照。
+
 已有门面（`src/service.js`）：`write / writeStructured / recall / recallForInjection / remember / forget / correct / list / detail / confirm / daily / weekly / integrity / rebuildIndex / cleanupCandidates`。
 
 **PCE 只允许通过 Adapter 调用以上门面与新接口，禁止直接读写引擎内部表结构。**
@@ -490,6 +494,70 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 
 ---
 
+## 附录 C：实现进度（PCE v0.8.0 / Engine v1.5.0）
+
+**这份表是文档与代码的对照凭证**：每行给"设计条目 → 落地文件 → 验收测试"。改实现时必须同步这张表。
+
+### C.1 引擎契约（§3.2 / §3.5）
+
+| 设计条目 | 落地 | 验收 |
+|---|---|---|
+| `search()` 纯读 | engine `src/retriever.js#searchCandidates` + `src/service.js#search`（v1.4.0） | `tests/integration/search-commit.test.mjs` |
+| `commitUsage()` 幂等 + 注入标记 | engine `src/service.js#commitUsage` + 迁移 003 `usage_packages`（v1.4.0） | 同上 |
+| `history()` 版本链 | engine `src/service.js#history` + 迁移 002 `scope_versions`（v1.3.0） | `tests/integration/versioning.test.mjs` |
+| 两个版本号 + 失效传播 | engine `src/repository.js#bumpScopeVersion`；写入点见引擎 README 表格（v1.3.0） | 同上 |
+| `source_refs` 多值 | engine 迁移 004 `node_sources` + `writeStructured.sourceRefs`（v1.5.0） | `tests/integration/source-refs.test.mjs` |
+| 统计口径拆分（K4） | `weeklyMetrics` 新增 `retrieval.*` / `injection.*`，旧字段保留一版（v1.4.0） | `search-commit.test.mjs`「新旧口径并存」 |
+
+### C.2 PCE 各层
+
+| 设计条目 | 落地 | 验收 |
+|---|---|---|
+| §2 事件契约 / 不注册 `session/flush` | `src/host/dsh-plugin.js` | `tests/integration/dsh-host.test.mjs` |
+| §2.5 捕获状态机（pending→persisted，重试 ×3） | `src/core/capture.js` + Turn Buffer | `tests/unit/capture.test.mjs`、`turn-buffer.test.mjs` |
+| §3.3 预算与组装 | `src/core/budget.js`、`composer.js` | `budget.test.mjs`、`composer.test.mjs` |
+| §4 L0 准入 / 两版本 / single-flight / 写前复检 / 超时不回退 | `src/core/identity.js` | `tests/unit/identity.test.mjs` |
+| §4.4 LLM 合成（可选） | `src/adapters/llm-synthesizer.js` | `tests/unit/llm-synthesizer.test.mjs` |
+| §5.3 项目/决策脉络 | `src/core/project-tracker.js` | `tests/unit/project-tracker.test.mjs` |
+| 真引擎 Adapter | `src/adapters/memory-engine.js` | `tests/unit/memory-engine-adapter.test.mjs`、`tests/integration/engine-e2e.test.mjs` |
+| §7.2 42 条用例 | `tests/fixtures/continuity-cases.mjs` + runner | `tests/integration/continuity-cases.test.mjs` |
+| 可安装 bundle + 自动装配 | `cordis.patch.yml`、`config.example.json`、`bootstrapCore` | `dsh-host.test.mjs`（config/identity/llm 降级）+ 真引擎内置模式 e2e |
+
+### C.3 阶段（§8）
+
+| 阶段 | 状态 | 说明 |
+|---|---|---|
+| 0 契约冻结 | ✅ | 本文 v0.3 |
+| 1A 桥接 identity/messageId | ⏳ 未做 | 依赖桥接侧事件字段，PCE 侧接口已留 |
+| 1B 引擎 per-user scope | ⏳ 未做 | 引擎已支持任意 scope；"每用户独立库"策略未落地 |
+| 2 引擎接口 + 迁移 | ✅ | Engine v1.3.0 / v1.4.0 / v1.5.0 |
+| 3 Host Adapter / 捕获链 | ✅ | — |
+| 4 Hook 接入 + 单注入主体 | ✅（安装需重启宿主） | 生产启用需关引擎 `autoInject` |
+| 5 L0 | ✅ | 默认确定性合成，`synthesizer:"llm"` 可选 |
+| 6 42 条 Adapter 级回归 | ✅ | 零 LLM |
+| 7 项目/决策追踪 | ✅ | 只读视图 |
+| PCE 级评测 | ⏳ 未做 | 需模型，单独一轮 |
+
+### C.4 §10 未决项的当前处置
+
+| # | 未决项 | 当前实现 |
+|---|---|---|
+| 1 | `storageDomain` vs 分片 | **未接**：L0 缓存用内存 Map（`createMemoryStore`），重启即丢、可重建；接入点已留（`identityStore` 配置） |
+| 2 | L0 section 排序 | 仍在 system prompt 尾部（契约 §2.4），真实缓存命中未验 |
+| 3 | 旧统计字段 | **保留一版**（`weeklyMetrics` 新旧并存），下个大版本再删 |
+| 4 | `used_tokens` 反馈通道 | **未实现**：无宿主反馈时 `injection.used_tokens = null`（不是 0） |
+| 5 | 群 scope 的 L0 | 当前**靠配置**：群 scope 不配 L0/不启用 identity 即可；代码未强制按 scope 类型禁用 |
+| 6 | 独立 Provider 通道 | 未实现；L0 合成走宿主 `llm.stream`，超时规则按 §4.4 |
+
+### C.5 已知差距（写清楚，不假装完成）
+
+1. **42 条用例是回归不是质量评测**：正例消息包含目标关键词（词面命中），测的是"链路与状态"，不是"语义召回率"。
+2. **PCE 级评测未做**：需要模型与真实语料，尚未产出 recall/precision 数字。
+3. **安装激活需要重启宿主**：运行中的进程无法热加载新 bundle（实测新进程 import/require 均正常）。
+4. **L0 缓存未持久化**：`storageDomain` 接入留到后续版本。
+
+---
+
 ## 变更记录
 
 | 版本 | 日期 | 变更 |
@@ -497,3 +565,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.1 | 2026-12-02 | 首次成文：C1–C14 + K1/K4 定稿 + 事件/引擎契约 + 版本号规则 + 评测与阶段 |
 | v0.2 | 2026-12-02 | 按审查修订：捕获持久化两段式、expire 改由 L0 准入规则隔离、删除 identity_version、阶段拆 1A/1B、search/commit_usage 语义精确化、L0 合成串行化、C13 降级为"优先"、测试规范补全、history 参数明确 |
 | v0.3 | 2026-12-02 | 复核三条源码事实（A-10～A-12）；候选持久化状态机 + 监听器内 await；监听器三条实现约束；L0 写前复检两个版本号；统计字段口径澄清；旧统计字段处置延后 |
+| v0.4 | 2026-12-02 | 新增附录 C「实现进度」：引擎契约/各层/阶段/§10 未决项 ↔ 实际文件与测试；§3.1 补注 v1.5.0 已落地；显式列出 4 条已知差距 |

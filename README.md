@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **184 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **190 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -61,7 +61,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 
 ---
 
-## What is implemented (v0.1.0, foundation slice)
+## What is implemented (v0.8.0)
 
 | Module | Responsibility |
 |---|---|
@@ -80,13 +80,16 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/host/dsh-plugin.js` | cordis wiring: `agent/pre-step` → `onPreStep` (inject one labeled message), `session/event` `turn/start|turn/end` → core; **never registers `session/flush`** |
 | `src/adapters/memory-engine.js` | real Memory Engine binding: field mapping, error normalization, scope pass-through; targets `anchor-memory ≥ 1.4.0` (`search` / `commitUsage` / `history` / `scopeVersion` / `source_refs`) |
 | `tests/fixtures/continuity-cases.mjs` | 42-case regression fixture (categories and quota per §7.2); runner drives L0 → retrieve → compose → inject on a fake adapter, **zero LLM** |
+| `src/adapters/llm-synthesizer.js` | optional L0 synthesis through the host `llm` service; falls back to deterministic joining when unavailable |
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
-npm test        # node --test, 45 cases, no dependencies
+npm test        # node --test, 190 cases, no dependencies
 ```
 
-Not implemented yet (by design): host hooks, persistence, real Memory Engine binding, LLM synthesis.
+Not implemented yet (explicitly tracked in `DECISIONS.md` appendix C.5):
+PCE-level evaluation with real models, `storageDomain`-backed L0 cache persistence,
+bridge identity/messageId (phase 1A), engine per-user scope (phase 1B).
 
 ---
 
@@ -152,17 +155,17 @@ See [src/README.md](src/README.md) for the intended module boundaries and
 
 ## Roadmap
 
-| Phase | Work |
-|---|---|
-| 0 | Backend audit and interface confirmation |
-| 1A | Host connector passes trusted identity + message id |
-| 1B | Memory Engine gains per-user scope isolation (with cross-user tests) |
-| 2 | Backend adapter contract: `search` / `commit_usage` / `history` / `scope_version` / `source_refs` |
-| 3 | Host adapter, turn buffer, `turn/end` capture chain |
-| 4 | Hook wiring, single injection owner, minimal end-to-end recall |
-| 5 | Identity summary (L0), version invalidation, concurrency serialization |
-| 6 | Adapter-level regression suite (zero LLM) |
-| 7 | Project / decision trackers, PCE-level evaluation |
+| Phase | Work | Status |
+|---|---|---|
+| 0 | Backend audit and interface confirmation | ✅ |
+| 1A | Host connector passes trusted identity + message id | ⏳ |
+| 1B | Memory Engine gains per-user scope isolation (with cross-user tests) | ⏳ |
+| 2 | Backend adapter contract: `search` / `commit_usage` / `history` / `scope_version` / `source_refs` | ✅ engine v1.5.0 |
+| 3 | Host adapter, turn buffer, `turn/end` capture chain | ✅ |
+| 4 | Hook wiring, single injection owner, minimal end-to-end recall | ✅ |
+| 5 | Identity summary (L0), version invalidation, concurrency serialization | ✅ |
+| 6 | Adapter-level regression suite (zero LLM) | ✅ 42 cases |
+| 7 | Project / decision trackers, PCE-level evaluation | tracker ✅ / evaluation ⏳ |
 
 ---
 
