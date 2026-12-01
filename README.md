@@ -2,8 +2,11 @@
 
 > An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.
 
-**Status: design phase — no runtime code yet.**
-The architecture is frozen in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese). Implementation starts from those decisions.
+**Status: design frozen, foundation implemented.**
+Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
+The first implementation slice — pure core logic plus a reference memory adapter — is in
+[`src/core/`](src/core) with **45 passing tests** (`npm test`). Host wiring and the real
+Memory Engine adapter come next (see Roadmap).
 
 ---
 
@@ -53,6 +56,26 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 - No per-turn LLM calls: capture goes through a cheap gate plus batch extraction; the identity summary is lazily synthesized.
 - Deletions propagate: derived cognition must never outlive the fact it summarizes.
 - Personal identity memory is **never** injected into group conversations.
+
+---
+
+## What is implemented (v0.1.0, foundation slice)
+
+| Module | Responsibility |
+|---|---|
+| `src/core/text.js` | normalization + conservative token estimate |
+| `src/core/envelope.js` | extracts the *real* user utterance from host messages (skips runtime-context blocks, unwraps the QQ bridge envelope) |
+| `src/core/turn-buffer.js` | bounded in-memory per-turn message buffer (8 turns / 32 msgs / 256 KB / 10 min TTL) |
+| `src/core/cheap-gate.js` | zero-cost capture gate (six signal families, explicit directives bypass the queue) |
+| `src/core/budget.js` | unified budget ledger (L0 300 / L1 700 / L2 400 / L3 0, total 1400) |
+| `src/core/memory-adapter.js` | adapter contract + in-memory reference implementation (search / commitUsage / history / scopeVersion / write / correct / forget) |
+| `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
+
+```bash
+npm test        # node --test, 45 cases, no dependencies
+```
+
+Not implemented yet (by design): host hooks, persistence, real Memory Engine binding, LLM synthesis.
 
 ---
 

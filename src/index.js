@@ -1,0 +1,31 @@
+/**
+ * Personal Continuity Engine —— 核心库入口。
+ *
+ * 当前阶段：**设计阶段之后的最小实现**（核心纯逻辑 + 内存参考适配器）。
+ * 尚未接入 DSH Host，也尚未接入真实 Memory Engine；见 DECISIONS.md §8 阶段表。
+ */
+
+export const PACKAGE_VERSION = '0.1.0';
+
+export { ERROR_CODES, PceError, asPceError } from './core/errors.js';
+export { normalizeText, estimateTokens, clipText, joinLines } from './core/text.js';
+export {
+  RUNTIME_CONTEXT_PREFIX,
+  SNAPSHOT_MARKER,
+  MAX_QUERY_CHARS,
+  SNAPSHOT_MAX_MESSAGES,
+  extractMessageText,
+  isRuntimeContext,
+  isEnvelopeText,
+  extractEnvelopeMessages,
+  extractUserQuery,
+  inspectUserTurn,
+} from './core/envelope.js';
+export { createTurnBuffer, TURN_BUFFER_LIMITS } from './core/turn-buffer.js';
+export { cheapGate, GATE_SIGNALS } from './core/cheap-gate.js';
+export { createBudgetLedger, BUDGET_CAPS, BUDGET_CATEGORIES } from './core/budget.js';
+export {
+  MEMORY_ADAPTER_METHODS,
+  assertAdapter,
+  createFakeAdapter,
+} from './core/memory-adapter.js';
