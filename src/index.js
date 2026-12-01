@@ -42,6 +42,7 @@ export {
   defaultSynthesizer,
   createIdentity,
 } from './core/identity.js';
+export { createProjectTracker } from './core/project-tracker.js';
 export {
   RETRIEVER_DEFAULTS,
   normalizeCandidate,

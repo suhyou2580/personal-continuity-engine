@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **175 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **184 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -76,6 +76,7 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/capture.js` | capture plan (skip / direct / queue) + Pending Queue state machine (`pending → persisted → extracting → done / failed`) with write retries and visible failures |
 | `src/core/pipeline.js` | orchestration: `onPreStep` (gate → buffer → L0 → retrieve → compose) / `onTurnEnd` (capture) / `commit` / `drainCaptures`; preset + scope gating, per-turn dedupe |
 | `src/core/identity.js` | L0 identity summary: stable-fact admission (`valid_until IS NULL`), two-version cache invalidation, single-flight synthesis, write-before version recheck, timeout → never inject |
+| `src/core/project-tracker.js` | read-only project/decision lineage: topic version chains (`history`), current value + superseded decisions, query → related topics |
 | `src/host/dsh-plugin.js` | cordis wiring: `agent/pre-step` → `onPreStep` (inject one labeled message), `session/event` `turn/start|turn/end` → core; **never registers `session/flush`** |
 | `src/adapters/memory-engine.js` | real Memory Engine binding: field mapping, error normalization, scope pass-through; targets `anchor-memory ≥ 1.4.0` (`search` / `commitUsage` / `history` / `scopeVersion` / `source_refs`) |
 | `tests/fixtures/continuity-cases.mjs` | 42-case regression fixture (categories and quota per §7.2); runner drives L0 → retrieve → compose → inject on a fake adapter, **zero LLM** |

@@ -139,6 +139,7 @@ export function createFakeAdapter(options = {}) {
         sourceType: record.sourceType ?? 'user_explicit',
         sourceRefs: Array.isArray(record.sourceRefs) ? [...record.sourceRefs] : [],
         supersedes: record.supersedes ?? null,
+        topicKey: record.topicKey ?? null,
         validUntil: record.validUntil ?? null,
         state: 'active',
         strength: 1,
@@ -157,7 +158,14 @@ export function createFakeAdapter(options = {}) {
       const target = requireNode(owner, nodeId);
       if (target.state === 'deleted') throw new PceError(ERROR_CODES.NOT_FOUND, `记忆已删除：${nodeId}`);
       const written = adapter.write(
-        { type: target.type, canonicalText: text, sourceRefs, supersedes: nodeId },
+        {
+          type: target.type,
+          canonicalText: text,
+          sourceRefs,
+          supersedes: nodeId,
+          // 纠正保持同一主题，版本链才连得起来。
+          topicKey: target.topicKey ?? null,
+        },
         { scope: owner },
       );
       target.state = 'superseded';

@@ -59,6 +59,7 @@ function mapDetail(detail) {
     nodeId: detail.node_id,
     type: detail.memory_type,
     state: detail.state,
+    topicKey: detail.topic_key ?? null,
     text: detail.canonical_text ?? detail.summary ?? '',
     summary: detail.summary ?? '',
     sourceType: detail.source_type,
