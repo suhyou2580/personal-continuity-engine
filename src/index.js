@@ -50,3 +50,4 @@ export {
   createCaptureQueue,
   captureTurnEnd,
 } from './core/capture.js';
+export { PIPELINE_DEFAULTS, createPceCore } from './core/pipeline.js';
