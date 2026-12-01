@@ -292,6 +292,84 @@ test('bootstrapCore：把 scopeStrategy 透传给 core（sender 策略按 sender
   }
 });
 
+test('bootstrapCore：queueStoreModule 让宿主提供持久化队列（重启不丢）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  const dir = emptyConfigDir();
+  const sink = [];
+  const envelope = [
+    '【本次消息快照】',
+    JSON.stringify({ messages: [{ sender: '小明', userId: 10001, text: '我讨厌香菜', messageId: 'm1' }] }),
+  ].join('\n');
+  try {
+    const core = await bootstrapCore({}, {
+      adapter,
+      presets: ['qq-chat-v2'],
+      scope: 'qq:owner',
+      scopeStrategy: 'sender',
+      configDir: dir,
+      queueStoreModule: './tests/fixtures/queue-store-module.mjs',
+      queueStoreOptions: { sink },
+    });
+    await core.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [userMessage('m1', envelope)] });
+    const end = await core.onTurnEnd({ sessionId: 's1', turnId: 1 });
+    assert.equal(end.enqueued, true);
+    assert.equal(sink.length, 1, '候选必须写进宿主提供的 store');
+    assert.equal(sink[0].scope, 'qq:user:10001');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrapCore：非法 queueStoreModule 早失败', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  const dir = emptyConfigDir();
+  try {
+    await assert.rejects(
+      () => bootstrapCore({}, {
+        adapter,
+        presets: ['qq-chat-v2'],
+        configDir: dir,
+        queueStoreModule: './tests/fixtures/empty-module.mjs',
+      }),
+      /queueStoreModule/,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrapCore：drainOnStart=true 时启动后自动排空队列（重启恢复）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  const dir = emptyConfigDir();
+  const queue = await import('../../src/core/capture.js');
+  const store = queue.createMemoryQueueStore();
+  // 模拟"上次进程留下的 persisted 候选"
+  await store.put({
+    captureId: 'c:s1:1',
+    sessionId: 's1',
+    turnId: '1',
+    occurredAt: NOW().toISOString(),
+    query: '我讨厌香菜',
+    scope: 'qq:user:10001',
+    sourceRefs: [],
+    status: 'persisted',
+    messages: [],
+  });
+  try {
+    await bootstrapCore({}, {
+      adapter,
+      presets: ['qq-chat-v2'],
+      configDir: dir,
+      queueStore: store,
+      drainOnStart: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(adapter._dump('qq:user:10001').length, 1, '重启后遗留候选应被抽取写库');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('宿主接线：turn/end 入队后自动跑一轮抽取并写库（闭环）', async () => {
   const adapter = createFakeAdapter({ now: NOW });
   const dir = emptyConfigDir();

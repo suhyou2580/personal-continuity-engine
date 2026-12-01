@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **232 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **235 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).

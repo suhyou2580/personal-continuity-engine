@@ -20,6 +20,12 @@
   "identityStoreModule": "",
   "identityStoreOptions": {},
 
+  "_comment_queue": "Pending Queue 持久化：queueStoreModule 指向导出 createStore(options) 的模块（get/put/delete/list 异步）；留空则用内存。",
+  "queueStoreModule": "",
+  "queueStoreOptions": {},
+  "_comment_drain": "drainOnStart=true 时，插件启动后自动排空上次遗留的候选（默认 false，启动不写任何东西）。",
+  "drainOnStart": false,
+
   "maxCandidates": 20,
   "maxItems": 8,
   "maxLineChars": 120,

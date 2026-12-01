@@ -261,6 +261,23 @@ async function resolveIdentityStore(config) {
 }
 
 /**
+ * Pending Queue 存储解析：显式 queueStore > queueStoreModule > 内存。
+ * 与 identityStoreModule 对称：宿主把"打开 storageDomain 域"放在自己的模块里。
+ */
+async function resolveQueueStore(config) {
+  if (config.queueStore) return config.queueStore;
+  if (typeof config.queueStoreModule === 'string' && config.queueStoreModule.length > 0) {
+    const module = await importSpecifier(config.queueStoreModule);
+    const factory = module.createStore ?? module.default;
+    if (typeof factory !== 'function') {
+      throw new Error('queueStoreModule 必须导出 createStore() 或默认函数');
+    }
+    return factory(config.queueStoreOptions ?? {});
+  }
+  return createMemoryQueueStore();
+}
+
+/**
  * 装配 core（导出以便测试与复用）。
  * 配置优先级：rowConfig（宿主 patch）> config.json。
  */
@@ -277,7 +294,7 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     return null;
   }
   const queue = config.queue ?? createCaptureQueue({
-    store: config.queueStore ?? createMemoryQueueStore(),
+    store: await resolveQueueStore(config),
   });
 
   // L0 默认自动装配（config.identity=false 关闭）；显式 l0Provider 优先。
@@ -330,6 +347,12 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     ...(typeof config.extractor === 'function' ? { extractor: config.extractor } : {}),
     ...(Number.isFinite(config.extractBatchSize) ? { batchSize: config.extractBatchSize } : {}),
   });
+  // 重启恢复：宿主显式要求时才在启动后排空队列（默认不写任何东西）。
+  if (config.drainOnStart === true) {
+    Promise.resolve()
+      .then(() => core.scheduler.drainOnce())
+      .catch(() => {});
+  }
   logger.info('PCE 已启用', {
     presets: config.presets ?? null,
     scopeStrategy: config.scopeStrategy ?? 'fixed',

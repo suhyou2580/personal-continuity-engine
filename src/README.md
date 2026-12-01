@@ -32,7 +32,6 @@
 
 | 项 | 说明 |
 |---|---|
-| Pending Queue → `storageDomain` 持久化接线 | 现在队列存储是内存参考实现；宿主需提供 store（与 `identityStoreModule` 同思路） |
 | 预算接宿主 `tokenMeter` | `core/budget.js` 自估算；宿主可注入真实计数 |
 | 群概况摘要（§10-5） | 当前决策：群 scope 无 L0 |
 | 独立 Provider 并发通道（§10-6） | L0 合成与回复共用宿主 `llm.stream` |

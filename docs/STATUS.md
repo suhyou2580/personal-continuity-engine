@@ -7,9 +7,9 @@
 
 | 项 | 值 |
 |---|---|
-| PCE 版本 | 0.16.0（`package.json`） |
+| PCE 版本 | 0.17.0（`package.json`） |
 | 引擎版本 | anchor-memory 1.5.0（迁移 001–004） |
-| 测试 | `npm test` → **232 / 232 通过** |
+| 测试 | `npm test` → **235 / 235 通过** |
 | 评测（确定性） | 召回 100%（33/33）、注入正确 100%（42/42）、误注入 0、均 62.6 token |
 | 评测（fake LLM） | 同上链路，管线验证（`docs/eval-llm.md`） |
 | 评测（真模型） | 未跑，需 `PCE_LLM_API_KEY` |
@@ -41,9 +41,10 @@ PCE_EVAL_LLM=live PCE_LLM_BASE_URL=... PCE_LLM_API_KEY=... PCE_LLM_MODEL=... npm
 ## 剩余（按优先级）
 
 1. **真模型档评测**：有 API key 即跑，产出与 deterministic 的对照。
-2. **Pending Queue 持久化**：队列存储目前是内存参考实现；抽取调度器已就绪，只差宿主提供 store（与 `identityStoreModule` 同思路）。
-3. **预算接宿主 `tokenMeter`**：当前自估算。
-4. 可选：群概况摘要、独立 Provider 并发通道。
+2. **预算接宿主 `tokenMeter`**：当前自估算。
+3. 可选：群概况摘要、独立 Provider 并发通道。
+
+> 队列持久化与重启恢复已就绪：`queueStoreModule`（宿主 store）+ `drainOnStart`（启动排空）。
 
 ## 发布前检查
 
