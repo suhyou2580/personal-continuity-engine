@@ -72,6 +72,9 @@ test('文档与代码对齐：DECISIONS 有实现进度附录，README 有已实
   const statusCount = /\*\*(\d+) \/ \d+ 通过\*\*/.exec(status)?.[1];
   assert.ok(readmeCount, 'README 必须写出测试数');
   assert.equal(readmeCount, statusCount, 'README 与 STATUS 的测试数必须一致');
+  // README 里的命令块也不能写旧数字
+  const blockCount = /node --test, (\d+) cases/.exec(readme)?.[1];
+  assert.equal(blockCount, readmeCount, 'README 命令块的用例数必须与标题一致');
 });
 
 test('协议文件（DECISIONS/README/源码）无替换字符（编码体检）', () => {

@@ -86,8 +86,9 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash
-npm test        # node --test, 194 cases, no dependencies
+npm test        # node --test, 239 cases, no dependencies
 npm run eval    # PCE-level eval against a real anchor-memory checkout
+npm run verify  # both of the above, one command
 ```
 
 Not implemented yet (explicitly tracked in `DECISIONS.md` appendix C.5):
