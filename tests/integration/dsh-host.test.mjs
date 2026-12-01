@@ -292,6 +292,60 @@ test('bootstrapCore：把 scopeStrategy 透传给 core（sender 策略按 sender
   }
 });
 
+test('bootstrapCore：identityStoreModule 让宿主提供持久化 store（PCE 不依赖后端）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });
+  const dir = emptyConfigDir();
+  const sink = [];
+  const query = userMessage('m1', '小鲸鱼是谁呀');
+  try {
+    const core = await bootstrapCore({}, {
+      adapter,
+      scope: 'qq:auto',
+      presets: ['qq-chat-v2'],
+      configDir: dir,
+      identityStoreModule: './tests/fixtures/store-module.mjs',
+      identityStoreOptions: { sink },
+    });
+    const result = await core.onPreStep({ sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [query] });
+    assert.equal(result.action, 'inject');
+    assert.ok(sink.length > 0, 'L0 应写进宿主提供的 store');
+    assert.ok(sink.some((item) => item.scope === 'qq:auto' && item.record.summary));
+
+    // 第二个实例复用同一模块（新 store）→ 说明加载链路可重复，不依赖单例
+    const again = await bootstrapCore({}, {
+      adapter,
+      scope: 'qq:auto',
+      presets: ['qq-chat-v2'],
+      configDir: dir,
+      identityStoreModule: './tests/fixtures/store-module.mjs',
+      identityStoreOptions: { sink: [] },
+    });
+    assert.ok(again.identity, '重复装配必须成功');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bootstrapCore：identityStoreModule 导出非法时早失败（不静默退化）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  const dir = emptyConfigDir();
+  try {
+    await assert.rejects(
+      () => bootstrapCore({}, {
+        adapter,
+        scope: 'qq:auto',
+        presets: ['qq-chat-v2'],
+        configDir: dir,
+        identityStoreModule: './tests/fixtures/empty-module.mjs', // 没有 createStore/default 函数
+      }),
+      /identityStoreModule/,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('bootstrapCore：identity=false 关掉 L0；显式 l0Provider 优先于自动装配', async () => {
   const adapter = createFakeAdapter({ now: NOW });
   adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });

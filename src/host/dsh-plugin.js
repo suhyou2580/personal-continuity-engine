@@ -236,6 +236,25 @@ async function resolveSynthesizer(config, ctx) {
 }
 
 /**
+ * L0 存储解析：显式 store > identityStoreModule > identityTable > 内存。
+ * identityStoreModule 让宿主把"打开 storageDomain 域"的逻辑放在自己的模块里，
+ * PCE 因此不需要依赖 zod 或任何存储后端。
+ */
+async function resolveIdentityStore(config) {
+  if (config.identityStore) return config.identityStore;
+  if (typeof config.identityStoreModule === 'string' && config.identityStoreModule.length > 0) {
+    const module = await importSpecifier(config.identityStoreModule);
+    const factory = module.createStore ?? module.default;
+    if (typeof factory !== 'function') {
+      throw new Error('identityStoreModule 必须导出 createStore() 或默认函数');
+    }
+    return factory(config.identityStoreOptions ?? {});
+  }
+  if (config.identityTable) return createTableStore({ table: config.identityTable });
+  return createMemoryStore();
+}
+
+/**
  * 装配 core（导出以便测试与复用）。
  * 配置优先级：rowConfig（宿主 patch）> config.json。
  */
@@ -262,9 +281,8 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     if (resolved.reason) {
       logger.warn('L0 合成器降级为默认实现', { reason: resolved.reason });
     }
-    // 存储优先级：显式 identityStore > storageDomain 表（identityTable）> 内存
-    const store = config.identityStore
-      ?? (config.identityTable ? createTableStore({ table: config.identityTable }) : createMemoryStore());
+    // 存储优先级：显式 identityStore > identityStoreModule > storageDomain 表 > 内存
+    const store = await resolveIdentityStore(config);
     identity = createIdentity({
       adapter,
       store,

@@ -545,7 +545,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 
 | # | 未决项 | 当前实现 |
 |---|---|---|
-| 1 | `storageDomain` vs 分片 | **已接**：`createTableStore({table})` 把宿主 `domain.table()` 适配成 L0 的同步 KV（`get` 同步、`put` 异步落盘、失败静默）；默认仍是内存（重启可重建）；**宿主负责 open 域**（PCE 不依赖 zod、不建库） |
+| 1 | `storageDomain` vs 分片 | **适配层已接 + 宿主入口已留**：`createTableStore({table})`（同步读、异步写、失败静默）；宿主通过 `identityStoreModule` 提供 store（示例 `examples/storage-domain-store.example.mjs`）。PCE 不依赖 zod；宿主负责 open 域；默认内存（可重建） |
 | 2 | L0 section 排序 | 仍在 system prompt 尾部（契约 §2.4），真实缓存命中未验 |
 | 3 | 旧统计字段 | **保留一版**（`weeklyMetrics` 新旧并存），下个大版本再删 |
 | 4 | `used_tokens` 反馈通道 | **未实现**：无宿主反馈时 `injection.used_tokens = null`（不是 0） |
@@ -557,7 +557,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 1. **42 条用例是回归不是质量评测**：正例消息包含目标关键词（词面命中），测的是"链路与状态"，不是"语义召回率"。
 2. **PCE 级评测只跑了确定性档 + fake LLM 管线**：`scripts/eval-pce.mjs` 用真引擎产出 `docs/eval.md`（召回 100%、误注入 0、均 62.6 token）与 `docs/eval-llm.md`（fake 合成器，验证管线）；**真模型档未跑**（需 `PCE_LLM_API_KEY`），且正例含关键词，衡量的是链路正确性。
 3. **安装激活需要重启宿主**：运行中的进程无法热加载新 bundle（实测新进程 import/require 均正常）。
-4. **L0 缓存持久化**：`createTableStore` 已把宿主 `storageDomain` 表适配好（测试用真 SQLite 表验证过重建后命中），但**宿主侧 open 域尚未接线**（需要宿主传 `identityTable`），默认仍走内存。
+4. **L0 缓存持久化**：`createTableStore` + `identityStoreModule` 两条入口都已就绪（测试覆盖：模块化 store、非法导出早失败、真 SQLite 重建命中）；宿主只需在 patch 里 open 域并传入（示例 `examples/storage-domain-store.example.mjs`），默认仍走内存。
 5. **敏感事实不自动注入**：引擎默认不长期保存健康类事实、PCE 默认不注入敏感记忆；评测里的健康类用例已替换为中性事实（这是隐私设计，不是缺陷）。
 6. **1A 的 userId → scope 已接（1B）**：`scopeStrategy: "sender"` 时从可信 `senderIds` 推导 `qq:user:<id>`；默认仍是 `fixed`（不改变既有部署行为），多人会话自动退回 fixed。
 
@@ -577,3 +577,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.8 | 2026-12-02 | 1A 部分落地：桥接快照取 `messageId/seq/userId` → 捕获候选 `source_refs`、注入结果 `messageIds`；userId→scope 未接（C.5-6） |
 | v0.9 | 2026-12-02 | 1B 落地：`scope.js` 约定 `qq:user/group:<id>` + `scopeStrategy: sender`（唯一发送者才推导）+ 跨用户/L0 隔离测试 |
 | v0.10 | 2026-12-02 | 宿主配置透传收口：`bootstrapCore` 把 `scopeStrategy` 传给 pipeline；真引擎双用户隔离 e2e；config.example/README 同步 |
+| v0.11 | 2026-12-02 | L0 持久化宿主入口：`identityStoreModule`（模块化 store）+ 示例 + 非法导出早失败；C.4-1/C.5-4 更新 |

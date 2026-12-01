@@ -170,10 +170,10 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 `senderIds` 推导 `qq:user:<id>`（只有恰好一个发送者时才推导，多人会话自动退回 `scope`）。
 默认 `fixed`，不改变既有部署行为。
 
-**L0 缓存持久化**：默认在内存里（重启即丢、可重建）。要让重启后直接命中，宿主打开
-`storageDomain` 域并把 `domain.table(...)` 作为 `identityTable` 传进来（PCE 只认
-`get/put/delete` 三个方法，不依赖 zod、不自己建库）：`get` 同步返回、`put` 异步落盘，
-落盘失败不影响注入。
+**L0 缓存持久化**：默认在内存里（重启即丢、可重建）。要让重启后直接命中，宿主把
+`identityStoreModule` 指向一个导出 `createStore(options)` 的模块——典型实现是把
+`storageDomain` 的域表交给 `createTableStore`（见 `examples/storage-domain-store.example.mjs`）。
+PCE 只认 `get/put/delete` 三个方法，不依赖 zod、不自己建库；`put` 异步落盘，失败不影响注入。
 
 **L0 合成器**默认是确定性拼接（零成本、可测试）。要改用模型：`config.json` 里写
 `synthesizer: "llm"` + `synthesizerProvider` + `synthesizerModel`，插件会用宿主的 `llm` 服务
