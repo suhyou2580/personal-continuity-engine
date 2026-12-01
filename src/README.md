@@ -13,6 +13,8 @@
 | `core/cheap-gate.js` | 捕获前的零成本闸门 | 六类信号；显式"记住/忘掉"标记为 direct（不走批处理） |
 | `core/budget.js` | 统一预算账本 | L0/L1/L2/L3 + 合计硬上限；放不下返回 null 不改账本 |
 | `core/memory-adapter.js` | Memory Adapter 契约 + 内存参考实现 | search 只读；commitUsage 按 packageId 幂等；history 版本链；两个版本号 |
+| `core/retriever.js` | 调 `search`、归一化候选 | 后端故障降级为空，绝不抛给宿主；不做注入标记 |
+| `core/composer.js` | 去重 → 分层（L1/L2）→ 预算裁剪（先压表示后丢弃）→ 注入包 | 非 active 不注入；无内容不注空头部；头部/条目共用一个总预算 |
 | `core/errors.js` | 稳定错误码 | 上层只认 code，不认后端措辞 |
 
 ## 尚未实现（按 DECISIONS §8 阶段推进）
@@ -22,8 +24,7 @@
 | `host-adapter/` | 宿主消息/身份 → PCE 输入（含 preset/scope 门禁） | 3 |
 | `capture/` | Turn Buffer 接线、Pending Queue 持久化、批处理调度 | 3–5 |
 | `identity/` | L0 合成、缓存、版本复检、失效传播 | 5 |
-| `retriever/` | 调用 Memory Adapter 决定检索范围/深度 | 4 |
-| `composer/` | 去重、排序、裁剪、生成 Context Package | 4 |
+| `composer/` 的真实接线 | 把 `core/composer.js` 接到 pre-step 与 L0 | 4 |
 | `budget/` | 预算接入宿主 tokenMeter（`core/budget.js` 已可用） | 4 |
 | `memory-adapter/` | 真实引擎绑定（替换 `core/memory-adapter.js` 的 fake） | 2 |
 

@@ -31,8 +31,10 @@ export function createBudgetLedger(options = {}) {
   };
   const estimate = options.estimate ?? estimateTokens;
   const used = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
+  // 只占"合计"、不占任何类别的保留量（如注入头部/免责声明）。
+  let reserved = 0;
 
-  const totalUsed = () => CATEGORIES.reduce((sum, category) => sum + used[category], 0);
+  const totalUsed = () => CATEGORIES.reduce((sum, category) => sum + used[category], 0) + reserved;
 
   const api = {
     caps: { ...caps },
@@ -43,7 +45,7 @@ export function createBudgetLedger(options = {}) {
     },
 
     used() {
-      return { ...used, total: totalUsed() };
+      return { ...used, reserved, total: totalUsed() };
     },
 
     remaining(category) {
@@ -57,12 +59,19 @@ export function createBudgetLedger(options = {}) {
 
     /**
      * 尝试记入一段内容；放不下则**不改账本**并返回 null（调用方自行裁剪或降级）。
-     * @param {'l0'|'l1'|'l2'|'l3'} category
+     * @param {'l0'|'l1'|'l2'|'l3'|'total'} category - `total` 只占合计（头部/固定开销）
      * @param {string} text
-     * @param {{ tokens?: number }} [options] - 已由宿主测得 token 时直接给 tokens
+     * @param {{ tokens?: number }} [entry] - 已由宿主测得 token 时直接给 tokens
      * @returns {{ tokens: number, used: object } | null}
      */
     add(category, text, entry = {}) {
+      if (category === 'total') {
+        const tokens = Number.isFinite(entry.tokens) ? Number(entry.tokens) : estimate(text);
+        if (tokens < 0) throw new Error('tokens 不能为负');
+        if (tokens > caps.total.max - totalUsed()) return null;
+        reserved += tokens;
+        return { tokens, used: api.used() };
+      }
       if (!CATEGORIES.includes(category)) throw new Error(`未知预算类别：${category}`);
       const tokens = Number.isFinite(entry.tokens) ? Number(entry.tokens) : estimate(text);
       if (tokens < 0) throw new Error('tokens 不能为负');
@@ -75,8 +84,13 @@ export function createBudgetLedger(options = {}) {
 
     /** 显式扣除（Composer 丢弃已记入条目时用）。 */
     remove(category, tokens) {
+      const amount = Math.max(0, Number(tokens) || 0);
+      if (category === 'total') {
+        reserved = Math.max(0, reserved - amount);
+        return api.used();
+      }
       if (!CATEGORIES.includes(category)) throw new Error(`未知预算类别：${category}`);
-      used[category] = Math.max(0, used[category] - Math.max(0, Number(tokens) || 0));
+      used[category] = Math.max(0, used[category] - amount);
       return api.used();
     },
 

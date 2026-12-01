@@ -92,7 +92,7 @@ export function createFakeAdapter(options = {}) {
     return node;
   }
 
-  /** 极简"检索"：按 token 命中数排序，只用于测试。 */
+  /** 极简"检索"：CJK bigram 命中率，只用于测试（真实检索在 Memory Engine 里）。 */
   function score(node, queryTokens) {
     if (queryTokens.length === 0) return 0;
     const haystack = `${node.text} ${node.summary ?? ''}`.toLowerCase();
@@ -101,10 +101,17 @@ export function createFakeAdapter(options = {}) {
     return hit / queryTokens.length;
   }
 
-  const tokenize = (text) => String(text ?? '')
-    .toLowerCase()
-    .split(/[\s，。！？、；：,.!?;:]+/)
-    .filter((token) => token.length >= 2);
+  /** 词法切分：CJK 取 bigram（单字整段保留），ASCII 取长度 ≥2 的词。 */
+  const tokenize = (text) => {
+    const value = String(text ?? '').toLowerCase();
+    const tokens = new Set();
+    for (const run of value.match(/[\u4e00-\u9fff]+/g) ?? []) {
+      if (run.length === 1) tokens.add(run);
+      for (let i = 0; i < run.length - 1; i += 1) tokens.add(run.slice(i, i + 2));
+    }
+    for (const word of value.match(/[a-z0-9_]{2,}/g) ?? []) tokens.add(word);
+    return [...tokens];
+  };
 
   const adapter = {
     // ── 写 ────────────────────────────────────────────────────────────────

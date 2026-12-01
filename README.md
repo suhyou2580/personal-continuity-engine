@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/core/`](src/core) with **45 passing tests** (`npm test`). Host wiring and the real
+[`src/core/`](src/core) with **67 passing tests** (`npm test`). Host wiring and the real
 Memory Engine adapter come next (see Roadmap).
 
 ---
@@ -69,6 +69,8 @@ The memory backend stays generic and reusable; PCE owns **what should be recalle
 | `src/core/cheap-gate.js` | zero-cost capture gate (six signal families, explicit directives bypass the queue) |
 | `src/core/budget.js` | unified budget ledger (L0 300 / L1 700 / L2 400 / L3 0, total 1400) |
 | `src/core/memory-adapter.js` | adapter contract + in-memory reference implementation (search / commitUsage / history / scopeVersion / write / correct / forget) |
+| `src/core/retriever.js` | calls `search`, normalizes candidates, degrades to empty on backend failure (never throws to the host) |
+| `src/core/composer.js` | dedupe → layer split (L1/L2) → budget trimming (shrink, then drop) → one injectable package with source + date tags |
 | `src/core/errors.js` | stable error vocabulary (`SOURCE_UNAVAILABLE`, `SCOPE_MISMATCH`, …) |
 
 ```bash

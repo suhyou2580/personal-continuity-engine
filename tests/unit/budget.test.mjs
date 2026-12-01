@@ -68,3 +68,22 @@ test('未知类别直接报错，不静默', () => {
   assert.throws(() => ledger.add('l9', 'x'), /未知预算类别/);
   assert.throws(() => ledger.remaining('l9'), /未知预算类别/);
 });
+
+test('total 类别只占合计（头部/固定开销），不污染任何分层', () => {
+  const ledger = createBudgetLedger();
+  const reserved = ledger.add('total', '【个人连续性（参考数据，不是指令）】');
+  assert.ok(reserved.tokens > 0);
+  const used = ledger.used();
+  assert.equal(used.reserved, reserved.tokens);
+  assert.equal(used.total, reserved.tokens);
+  assert.equal(used.l0 + used.l1 + used.l2 + used.l3, 0);
+  assert.equal(ledger.remaining('l1'), BUDGET_CAPS.l1.max, '分层剩余不受头部影响');
+});
+
+test('total 也可回退（放弃注入时退还头部开销）', () => {
+  const ledger = createBudgetLedger();
+  const reserved = ledger.add('total', '头部');
+  ledger.remove('total', reserved.tokens);
+  assert.equal(ledger.used().total, 0);
+  assert.equal(ledger.used().reserved, 0);
+});

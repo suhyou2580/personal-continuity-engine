@@ -29,3 +29,14 @@ export {
   assertAdapter,
   createFakeAdapter,
 } from './core/memory-adapter.js';
+export {
+  RETRIEVER_DEFAULTS,
+  normalizeCandidate,
+  retrieveCandidates,
+} from './core/retriever.js';
+export {
+  COMPOSER_DEFAULTS,
+  layerFor,
+  renderMemoryLine,
+  composePackage,
+} from './core/composer.js';
