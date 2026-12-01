@@ -45,6 +45,16 @@ export {
 } from './core/identity.js';
 export { createProjectTracker } from './core/project-tracker.js';
 export {
+  SCOPE_DEFAULTS,
+  SCOPE_PATTERN,
+  groupScope,
+  isValidScope,
+  parseScope,
+  resolveTurnScope,
+  sanitizeScopeId,
+  userScope,
+} from './core/scope.js';
+export {
   RETRIEVER_DEFAULTS,
   normalizeCandidate,
   retrieveCandidates,

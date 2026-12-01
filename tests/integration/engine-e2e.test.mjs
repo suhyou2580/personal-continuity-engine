@@ -113,6 +113,49 @@ test('真引擎：跨 scope 不串味 + 纠正走 history 版本链', { skip }, 
   }
 });
 
+test('真引擎 + sender scope：两个用户互不可见', { skip }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-scope-'));
+  const databasePath = path.join(dir, 'memory.db');
+  const service = await loadEngineService({ engineDir, databasePath, defaultScope: 'qq:owner' });
+  try {
+    service.writeStructured({
+      memoryType: 'preference',
+      canonicalText: '我讨厌香菜',
+      sourceType: 'user_explicit',
+    }, { scope: 'qq:user:10001' });
+
+    const adapter = createEngineAdapter({ service });
+    const queue = createCaptureQueue({ store: createMemoryQueueStore(), now: NOW });
+    const core = createPceCore({
+      adapter,
+      queue,
+      now: NOW,
+      config: { presets: ['qq-chat-v2'], scope: 'qq:owner', scopeStrategy: 'sender' },
+    });
+    const envelope = (userId) => [
+      '【当前时间】2026-12-02 00:00',
+      '【本次消息快照】',
+      JSON.stringify({ messages: [{ sender: '某人', userId, text: '我讨厌香菜', messageId: 'm1' }] }),
+    ].join('\n');
+
+    const mine = await core.onPreStep({
+      sessionId: 's1', turnId: 1, preset: 'qq-chat-v2', messages: [userMessage('m1', envelope(10001))],
+    });
+    assert.equal(mine.action, 'inject');
+    assert.equal(mine.scope, 'qq:user:10001');
+
+    const other = await core.onPreStep({
+      sessionId: 's2', turnId: 1, preset: 'qq-chat-v2', messages: [userMessage('m2', envelope(10002))],
+    });
+    assert.equal(other.action, 'skip');
+    assert.equal(other.reason, 'no_content');
+    assert.equal(other.scope, 'qq:user:10002');
+  } finally {
+    service.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('内置 engine 模式：bootstrapCore 自动接引擎 + 自动装 identity', { skip }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-auto-'));
   const databasePath = path.join(dir, 'memory.db');

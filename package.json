@@ -1,6 +1,6 @@
 {
   "name": "personal-continuity-engine",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "description": "An agent-independent personal continuity engine that manages identity, experiences, decisions, and long-term context across AI agents and platforms.",

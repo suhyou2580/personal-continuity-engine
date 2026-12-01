@@ -166,6 +166,10 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 
 `identity=false` 可关闭 L0；显式传 `l0Provider` 时优先于自动装配。
 
+**按用户隔离**：`config.json` 里设 `scopeStrategy: "sender"`，插件会从桥接快照的可信
+`senderIds` 推导 `qq:user:<id>`（只有恰好一个发送者时才推导，多人会话自动退回 `scope`）。
+默认 `fixed`，不改变既有部署行为。
+
 **L0 缓存持久化**：默认在内存里（重启即丢、可重建）。要让重启后直接命中，宿主打开
 `storageDomain` 域并把 `domain.table(...)` 作为 `identityTable` 传进来（PCE 只认
 `get/put/delete` 三个方法，不依赖 zod、不自己建库）：`get` 同步返回、`put` 异步落盘，

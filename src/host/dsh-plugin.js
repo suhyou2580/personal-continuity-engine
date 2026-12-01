@@ -287,6 +287,8 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
     config: {
       presets: config.presets,
       scope: config.scope,
+      // 1B：fixed（默认）| sender（按桥接 senderIds 推导 qq:user:<id>）
+      scopeStrategy: config.scopeStrategy,
       maxCandidates: config.maxCandidates,
       budgetCaps: config.budgetCaps,
       maxItems: config.maxItems,
@@ -299,6 +301,7 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
   core.identity = identity;
   logger.info('PCE 已启用', {
     presets: config.presets ?? null,
+    scopeStrategy: config.scopeStrategy ?? 'fixed',
     scope: String(config.scope ?? 'qq:owner'),
     identity: Boolean(identity),
   });

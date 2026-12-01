@@ -266,6 +266,32 @@ test('bootstrapCore：synthesizer="llm" 时用宿主 llm 服务合成 L0；llm �
   }
 });
 
+test('bootstrapCore：把 scopeStrategy 透传给 core（sender 策略按 senderId 推导 scope）', async () => {
+  const adapter = createFakeAdapter({ now: NOW });
+  adapter.write({ type: 'preference', canonicalText: '我讨厌香菜', sourceType: 'user_explicit' }, { scope: 'qq:user:10001' });
+  const dir = emptyConfigDir();
+  const envelope = [
+    '【当前时间】2026-12-02 00:00',
+    '【本次消息快照】',
+    JSON.stringify({ messages: [{ sender: '小明', userId: 10001, text: '我讨厌香菜', messageId: 'm1' }] }),
+  ].join('\n');
+  try {
+    const core = await bootstrapCore({}, {
+      adapter, presets: ['qq-chat-v2'], scope: 'qq:owner', scopeStrategy: 'sender', configDir: dir,
+    });
+    const result = await core.onPreStep({
+      sessionId: 's1',
+      turnId: 1,
+      preset: 'qq-chat-v2',
+      messages: [userMessage('m1', envelope)],
+    });
+    assert.equal(result.action, 'inject');
+    assert.equal(result.scope, 'qq:user:10001', 'sender 策略必须透传到 pipeline');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('bootstrapCore：identity=false 关掉 L0；显式 l0Provider 优先于自动装配', async () => {
   const adapter = createFakeAdapter({ now: NOW });
   adapter.write({ type: 'fact', canonicalText: '我叫小鲸鱼' }, { scope: 'qq:auto' });

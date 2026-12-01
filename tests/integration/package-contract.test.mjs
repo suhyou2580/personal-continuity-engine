@@ -16,6 +16,9 @@ test('包入口导出了文档承诺的公开能力', async () => {
     'createEngineAdapter',
     'createLlmSynthesizer',
     'loadEngineService',
+    'userScope',
+    'groupScope',
+    'resolveTurnScope',
   ]) {
     assert.ok(name in pkg, `src/index.js 缺少导出：${name}`);
   }

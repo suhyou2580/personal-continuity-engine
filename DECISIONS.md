@@ -517,6 +517,7 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | §2.5 捕获状态机（pending→persisted，重试 ×3） | `src/core/capture.js` + Turn Buffer | `tests/unit/capture.test.mjs`、`turn-buffer.test.mjs` |
 | 1A 桥接 messageId → source_refs | `src/core/envelope.js#extractEnvelopeSnapshot`、`capture.js#buildCandidate` | `tests/unit/envelope-meta.test.mjs` |
 | 1B per-user scope | `src/core/scope.js` + pipeline `scopeStrategy` | `tests/unit/scope-isolation.test.mjs` |
+| Host 配置透传（scopeStrategy 等） | `src/host/dsh-plugin.js#bootstrapCore` | `dsh-host.test.mjs`、`engine-e2e.test.mjs`（真引擎双用户隔离） |
 | §3.3 预算与组装 | `src/core/budget.js`、`composer.js` | `budget.test.mjs`、`composer.test.mjs` |
 | §4 L0 准入 / 两版本 / single-flight / 写前复检 / 超时不回退 | `src/core/identity.js` | `tests/unit/identity.test.mjs` |
 | §4.4 LLM 合成（可选） | `src/adapters/llm-synthesizer.js` | `tests/unit/llm-synthesizer.test.mjs` |
@@ -575,3 +576,4 @@ PCE 接管后**没有任何路径再调用 `recall()`**，因此：
 | v0.7 | 2026-12-02 | L0 缓存持久化适配：`createTableStore`（宿主 storageDomain 表 → 同步 KV）；测试用真 SQLite 验证重启命中；宿主 open 域仍未接线 |
 | v0.8 | 2026-12-02 | 1A 部分落地：桥接快照取 `messageId/seq/userId` → 捕获候选 `source_refs`、注入结果 `messageIds`；userId→scope 未接（C.5-6） |
 | v0.9 | 2026-12-02 | 1B 落地：`scope.js` 约定 `qq:user/group:<id>` + `scopeStrategy: sender`（唯一发送者才推导）+ 跨用户/L0 隔离测试 |
+| v0.10 | 2026-12-02 | 宿主配置透传收口：`bootstrapCore` 把 `scopeStrategy` 传给 pipeline；真引擎双用户隔离 e2e；config.example/README 同步 |

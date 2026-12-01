@@ -6,6 +6,8 @@
 
   "presets": ["qq-chat", "qq-chat-v2"],
   "scope": "qq:owner",
+  "_comment_scope": "scopeStrategy: fixed（默认，所有轮次同一 scope）/ sender（按桥接 senderIds 推导 qq:user:<id>，多人会话自动退回 fixed）",
+  "scopeStrategy": "fixed",
 
   "adapterModule": "",
   "adapterOptions": {
