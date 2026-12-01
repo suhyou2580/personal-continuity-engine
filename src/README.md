@@ -32,6 +32,7 @@
 | `composer/` 的真实接线 | 把 `core/composer.js` 接到 pre-step 与 L0（pre-step 已接，L0 未接） | 4–5 |
 | `budget/` | 预算接入宿主 tokenMeter（`core/budget.js` 已可用） | 4 |
 | `memory-adapter/` | ~~真实引擎绑定~~ → 已实现于 `adapters/memory-engine.js` | 2 ✅ |
+| `tests/fixtures/` | 42 条连续性用例（§7.2 配额）+ Adapter 级运行器（零 LLM） | 6 ✅ |
 
 ## 不在这里的东西
 
