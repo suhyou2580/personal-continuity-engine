@@ -39,6 +39,18 @@ function stubService(overrides = {}) {
       calls.push(['scopeVersion', options]);
       return { owner_scope: options.scope, source_version: 3, deletion_epoch: 1, updated_at: '2026-12-02T00:00:00.000Z' };
     },
+    list(filter, options) {
+      calls.push(['list', filter, options]);
+      return {
+        total: 1,
+        limit: filter.limit ?? 20,
+        offset: 0,
+        memories: [{
+          node_id: 'M_1', memory_type: 'preference', state: 'active', summary: '我讨厌香菜',
+          valid_until: null, created_at: '2026-12-01T00:00:00.000Z',
+        }],
+      };
+    },
     writeStructured(input, options) {
       calls.push(['writeStructured', input, options]);
       return { ok: true, node_id: 'M_9', state: 'active', deduplicated: false };
@@ -127,6 +139,19 @@ test('scopeVersion：snake_case → camelCase', async () => {
   const adapter = createEngineAdapter({ service: stubService() });
   const version = await adapter.scopeVersion('qq:user:a');
   assert.deepEqual(version, { sourceVersion: 3, deletionEpoch: 1, updatedAt: '2026-12-02T00:00:00.000Z' });
+});
+
+test('list：L0 合成需要的字段都映射到位（含 valid_until 透传）', async () => {
+  const service = stubService();
+  const adapter = createEngineAdapter({ service });
+  const facts = await adapter.list({ scope: 'qq:user:a', limit: 50 });
+  assert.equal(facts.length, 1);
+  assert.equal(facts[0].nodeId, 'M_1');
+  assert.equal(facts[0].type, 'preference');
+  assert.equal(facts[0].validUntil, null);
+  const [, filter, options] = service.calls[0];
+  assert.equal(filter.limit, 50);
+  assert.equal(options.scope, 'qq:user:a');
 });
 
 test('write：PCE 记录 → engine.writeStructured 的入参', async () => {

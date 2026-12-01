@@ -21,6 +21,7 @@ export const MEMORY_ADAPTER_METHODS = Object.freeze([
   'commitUsage',
   'history',
   'scopeVersion',
+  'list',
   'write',
   'correct',
   'forget',
@@ -138,6 +139,7 @@ export function createFakeAdapter(options = {}) {
         sourceType: record.sourceType ?? 'user_explicit',
         sourceRefs: Array.isArray(record.sourceRefs) ? [...record.sourceRefs] : [],
         supersedes: record.supersedes ?? null,
+        validUntil: record.validUntil ?? null,
         state: 'active',
         strength: 1,
         createdAt: iso(),
@@ -270,6 +272,25 @@ export function createFakeAdapter(options = {}) {
         deletionEpoch: record.deletionEpoch,
         updatedAt: record.updatedAt,
       };
+    },
+
+    /** 列出记忆（L0 合成用；按 createdAt 正序）。 */
+    list({ scope, limit = 200, states = ['active'] } = {}) {
+      const owner = requireScope(scope);
+      const allowed = Array.isArray(states) && states.length > 0 ? states : ['active'];
+      return [...scopeNodes(owner).values()]
+        .filter((node) => allowed.includes(node.state))
+        .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
+        .slice(0, Math.max(0, limit))
+        .map((node) => ({
+          nodeId: node.nodeId,
+          type: node.type,
+          state: node.state,
+          text: node.text,
+          summary: node.summary,
+          validUntil: node.validUntil ?? null,
+          createdAt: node.createdAt,
+        }));
     },
 
     details({ scope, nodeId } = {}) {

@@ -137,6 +137,26 @@ export function createEngineAdapter(options = {}) {
       };
     },
 
+    /** 列出记忆（L0 合成用）：只做字段映射，过滤留给调用方。 */
+    async list({ scope, limit = 200, states = ['active'] } = {}) {
+      const filter = { limit };
+      if (Array.isArray(states) && states.length === 1) filter.state = states[0];
+      const result = service.list(filter, { scope });
+      if (result?.ok === false) throw toPceError(result, ERROR_CODES.BACKEND_UNAVAILABLE);
+      const rows = result?.memories ?? [];
+      return rows
+        .filter((row) => !Array.isArray(states) || states.includes(row.state))
+        .map((row) => ({
+          nodeId: row.node_id,
+          type: row.memory_type,
+          state: row.state,
+          text: String(row.summary ?? ''),
+          summary: String(row.summary ?? ''),
+          validUntil: row.valid_until ?? null,
+          createdAt: row.created_at ?? null,
+        }));
+    },
+
     async write(record = {}, { scope } = {}) {
       const result = service.writeStructured({
         memoryType: record.type ?? 'fact',

@@ -16,6 +16,7 @@
 | `core/retriever.js` | 调 `search`、归一化候选 | 后端故障降级为空，绝不抛给宿主；不做注入标记 |
 | `core/composer.js` | 去重 → 分层（L1/L2）→ 预算裁剪（先压表示后丢弃）→ 注入包 | 非 active 不注入；无内容不注空头部；头部/条目共用一个总预算 |
 | `core/capture.js` | skip/direct/queue 三分支 + Pending Queue 状态机 | 写入 resolve 前不算入队；失败重试 3 次后记 failed 且不静默；重启可恢复 persisted |
+| `core/identity.js` | L0 身份摘要：准入规则、两版本失效、single-flight、写前复检、超时 | 时效性条目不进 L0；deletionEpoch 变立即停用；合成超时/失败绝不回退旧摘要 |
 | `core/pipeline.js` | 把读路径与捕获链编成 `onPreStep / onTurnEnd / commit / drainCaptures` | preset+scope 门禁；同轮多 step 只注入一次；turn/end 异常不外抛 |
 | `host/dsh-plugin.js` | cordis 接线：pre-step 注入、turn/start/end 转给 core | **不注册 `session/flush`**；注入消息带 `personal-continuity` 来源标签；故障降级 |
 | `adapters/memory-engine.js` | 真实引擎绑定：字段映射 + 错误归一 + scope 透传 | 目标 anchor-memory ≥ 1.4.0；engine 失败映射为 `backend_unavailable` 让 retriever 降级 |

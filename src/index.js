@@ -36,6 +36,12 @@ export {
 } from './core/memory-adapter.js';
 export { createEngineAdapter, loadEngineService } from './adapters/memory-engine.js';
 export {
+  L0_STATUS,
+  createMemoryStore,
+  defaultSynthesizer,
+  createIdentity,
+} from './core/identity.js';
+export {
   RETRIEVER_DEFAULTS,
   normalizeCandidate,
   retrieveCandidates,
