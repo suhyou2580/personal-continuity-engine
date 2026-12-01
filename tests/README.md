@@ -1,28 +1,29 @@
-# tests/ — 评测计划（设计阶段，无用例）
+# tests/ — 测试与评测
 
 对应 [DECISIONS.md](../DECISIONS.md) §7：**两层评测，不要混在一起。**
 
-## 第一层：Adapter 级（零 LLM，纯本地）
+## 第一层：Adapter 级（零 LLM，纯本地，CI 必跑）
 
-可反复跑、零成本、必须全绿：
+`node --test`，223 个用例，无外部依赖：
 
-- 消息解析（含 7,000 字桥接信封 → 只取真实消息正文）
-- scope 隔离、身份切换后旧 scope 不可见
-- 检索结果与版本链（`history`）
-- 注入内容与 Token 预算
-- 删除传播（删除后下一次 assemble 不再注入旧 L0）
-- 无关记忆过滤（负例）
-- 候选持久化失败的可见性与重试
+| 目录 | 内容 |
+|---|---|
+| `unit/` | text / envelope / turn-buffer / cheap-gate / budget / memory-adapter / retriever / composer / capture / identity / project-tracker / scope-isolation / table-store / llm-synthesizer / openai-synthesizer / eval-metrics |
+| `integration/` | 读路径、pipeline、42 条连续性用例（`fixtures/continuity-cases.mjs` + `helpers/continuity-runner.mjs`）、DSH 宿主接线、真引擎端到端（找不到 anchor-memory 时 skip）、包契约与编码体检 |
+| `fixtures/` | 42 条用例（8/10/8/8/8 配额）、store 模块桩、空模块桩 |
 
-## 第二层：PCE 级（少量 LLM）
+## 第二层：PCE 级（真引擎，可选 LLM）
 
-只在改动认知合成/理解逻辑时运行：
+`node scripts/eval-pce.mjs`（`npm run eval`）：
 
-- L0 摘要合成质量、身份认知准确性
-- 项目发展理解、决策变化理解
-- 经历归纳质量、拒绝无依据推断
+- `PCE_EVAL_LLM=deterministic`（默认）：确定性合成器，零模型调用
+- `PCE_EVAL_LLM=fake`：假 LLM，验证 LLM 管线
+- `PCE_EVAL_LLM=live`：真模型（需 `PCE_LLM_BASE_URL` / `PCE_LLM_API_KEY` / `PCE_LLM_MODEL`）
+
+产物：`docs/eval.md`（确定性）、`docs/eval-llm.md`（LLM 档）。
 
 ## 用例规范
 
-每条用例自带 `setup` / `operations` / `adapter_assertions` / `pce_assertions`，
-并必须能断言**中间态**（见 DECISIONS.md §7.2），不能只看最终回答。
+- 每条用例自带 `setup / operations / 断言`，并断言**中间态**（DECISIONS §7.2）。
+- 正例消息包含目标关键词（词面命中），衡量的是链路正确性，不是语义召回。
+- 负例判据 = 不召回任何记忆；L0 每轮都在，不计入误注入。

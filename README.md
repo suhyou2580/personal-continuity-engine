@@ -147,6 +147,9 @@ The backend keeps owning storage, retrieval mechanics, lifecycle decay and CRUD.
 
 ## Install (DSH bundle)
 
+> Current state (versions, test count, eval numbers, remaining work):
+> **[docs/STATUS.md](docs/STATUS.md)**.
+
 ```powershell
 # 1) 安装（会写入 profile 依赖并挂上 bundle 补丁）
 #    plugin_manager action=install_bundle target=<本目录绝对路径>
