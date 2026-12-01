@@ -175,18 +175,24 @@ test('session/event：turn/start 与 turn/end 都转给 core；不注册 session
 
 test('apply()：没有配置 adapter 时注册监听但全部无操作，不抛异常', async () => {
   const ctx = fakeCtx();
-  assert.doesNotThrow(() => apply(ctx, { presets: [] }));
-  assert.equal(ctx.listeners.has('agent/pre-step'), true);
-  assert.equal(ctx.listeners.has('session/event'), true);
-  assert.equal(ctx.listeners.has('session/flush'), false);
+  // 显式指向空配置目录：仓库根目录可能有本机 config.json（真实接线），测试必须隔离。
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pce-cfg-'));
+  try {
+    assert.doesNotThrow(() => apply(ctx, { presets: [], configDir: dir }));
+    assert.equal(ctx.listeners.has('agent/pre-step'), true);
+    assert.equal(ctx.listeners.has('session/event'), true);
+    assert.equal(ctx.listeners.has('session/flush'), false);
 
-  const query = userMessage('m1', '我讨厌香菜');
-  const decision = await ctx.listeners.get('agent/pre-step')(
-    { agent: { session: { id: 's1' } }, messages: [query], turn: 1 },
-    async () => ({ kind: 'enter', messages: [query] }),
-  );
-  assert.equal(decision.messages.length, 1, '无 adapter 时等于无记忆');
-  ctx.disposeAll();
+    const query = userMessage('m1', '我讨厌香菜');
+    const decision = await ctx.listeners.get('agent/pre-step')(
+      { agent: { session: { id: 's1' } }, messages: [query], turn: 1 },
+      async () => ({ kind: 'enter', messages: [query] }),
+    );
+    assert.equal(decision.messages.length, 1, '无 adapter 时等于无记忆');
+    ctx.disposeAll();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // ── 装配层：config.json、identity 自动接线、l0Provider 优先级 ──────────────
