@@ -18,10 +18,12 @@ import { createBudgetLedger } from './budget.js';
 import { captureTurnEnd } from './capture.js';
 import { createTurnBuffer } from './turn-buffer.js';
 import { asPceError } from './errors.js';
+import { resolveTurnScope } from './scope.js';
 
 export const PIPELINE_DEFAULTS = Object.freeze({
   presets: null, // null = 不按 preset 过滤
   scope: 'qq:owner',
+  scopeStrategy: 'fixed', // 'fixed' | 'sender'（见 scope.js）
   maxCandidates: 20,
   includeHistorical: false,
   maxItems: 8,
@@ -64,9 +66,23 @@ export function createPceCore(deps = {}) {
     }
   }
 
-  function scopeOf(context = {}) {
-    if (typeof config.scope === 'function') return String(config.scope(context));
-    return String(config.scope);
+  /**
+   * 本轮 scope：
+   *   - `scope` 是函数时由它决定（最高优先，宿主可完全自定义）
+   *   - 否则按 `scopeStrategy` 解析：fixed 用配置值；sender 从可信 senderIds 推导
+   */
+  function scopeOf(context = {}, inspected = null) {
+    if (typeof config.scope === 'function') {
+      const custom = config.scope(context);
+      const value = String(custom ?? '');
+      return { scope: value, derived: false, reason: 'custom_fn' };
+    }
+    const resolved = resolveTurnScope({
+      fixedScope: config.scope,
+      strategy: config.scopeStrategy,
+      senderIds: inspected?.envelope?.senderIds ?? [],
+    });
+    return resolved;
   }
 
   function presetAllowed(preset) {
@@ -114,7 +130,8 @@ export function createPceCore(deps = {}) {
         return { action: 'skip', reason: 'already_injected', query: inspected.query };
       }
 
-      const scope = scopeOf({ agent, sessionId, turnId });
+      const scopeInfo = scopeOf({ agent, sessionId, turnId }, inspected);
+      const scope = scopeInfo.scope;
 
       // L0（身份摘要）：可缺省；provider 故障只降级，不影响本次召回。
       let l0Text = null;

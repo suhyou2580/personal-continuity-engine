@@ -5,7 +5,7 @@
 **Status: design frozen, foundation implemented.**
 Architecture decisions live in [DECISIONS.md](DECISIONS.md) (v0.3, Chinese).
 The first implementation slice — pure core logic plus a reference memory adapter — is in
-[`src/`](src) with **212 passing tests** (`npm test`), including an end-to-end run against a
+[`src/`](src) with **219 passing tests** (`npm test`), including an end-to-end run against a
 real **anchor-memory ≥ 1.4.0** instance (write → inject → commit → capture) and the
 **42-case continuity regression suite** (§7 fixture: 8 identity / 10 project / 8 decision /
 8 natural-recall / 8 negative, all Adapter-level, zero LLM).
@@ -200,7 +200,7 @@ See [src/README.md](src/README.md) for the intended module boundaries and
 |---|---|---|
 | 0 | Backend audit and interface confirmation | ✅ |
 | 1A | Host connector passes trusted identity + message id | 🟡 messageId ✅ / userId→scope ⏳ |
-| 1B | Memory Engine gains per-user scope isolation (with cross-user tests) | ⏳ |
+| 1B | Memory Engine gains per-user scope isolation (with cross-user tests) | ✅ `qq:user:<id>` + `scopeStrategy: sender` |
 | 2 | Backend adapter contract: `search` / `commit_usage` / `history` / `scope_version` / `source_refs` | ✅ engine v1.5.0 |
 | 3 | Host adapter, turn buffer, `turn/end` capture chain | ✅ |
 | 4 | Hook wiring, single injection owner, minimal end-to-end recall | ✅ |
