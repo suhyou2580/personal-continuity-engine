@@ -40,3 +40,13 @@ export {
   renderMemoryLine,
   composePackage,
 } from './core/composer.js';
+export {
+  CAPTURE_STATUS,
+  CAPTURE_ROUTE,
+  captureIdOf,
+  planCapture,
+  createMemoryQueueStore,
+  createFailingQueueStore,
+  createCaptureQueue,
+  captureTurnEnd,
+} from './core/capture.js';

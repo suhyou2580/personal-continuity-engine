@@ -15,6 +15,7 @@
 | `core/memory-adapter.js` | Memory Adapter 契约 + 内存参考实现 | search 只读；commitUsage 按 packageId 幂等；history 版本链；两个版本号 |
 | `core/retriever.js` | 调 `search`、归一化候选 | 后端故障降级为空，绝不抛给宿主；不做注入标记 |
 | `core/composer.js` | 去重 → 分层（L1/L2）→ 预算裁剪（先压表示后丢弃）→ 注入包 | 非 active 不注入；无内容不注空头部；头部/条目共用一个总预算 |
+| `core/capture.js` | skip/direct/queue 三分支 + Pending Queue 状态机 | 写入 resolve 前不算入队；失败重试 3 次后记 failed 且不静默；重启可恢复 persisted |
 | `core/errors.js` | 稳定错误码 | 上层只认 code，不认后端措辞 |
 
 ## 尚未实现（按 DECISIONS §8 阶段推进）
