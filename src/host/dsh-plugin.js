@@ -94,21 +94,35 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
     try {
       if (!decision || decision.kind !== 'enter') return decision;
       const core = await getCore();
-      if (!core) return decision;
+      if (!core) {
+        logger.warn('PCE 跳过：core 未装配（上一轮初始化失败或无适配器）');
+        return decision;
+      }
       const agent = payload?.agent;
       const sessionId = resolveSessionId(agent, payload?.session);
       const turnId = payload?.turn;
       if (!sessionId || turnId === undefined) return decision;
 
+      const preset = resolvePreset(ctx, agent);
       const result = await core.onPreStep({
         sessionId,
         turnId,
         agent,
-        preset: resolvePreset(ctx, agent),
+        preset,
         messages: decision.messages,
       });
-      if (result.action !== 'inject' || !result.text) return decision;
+      if (result.action !== 'inject' || !result.text) {
+        // 诊断（2026-12-08）：注入为 0 时必须能看出卡在哪一步，别再靠猜。
+        logger.info('PCE 本轮未注入', {
+          reason: result?.reason ?? 'unknown',
+          preset: preset ?? null,
+          skipped: result?.skipped ?? null,
+          candidates: Array.isArray(result?.candidates) ? result.candidates.length : null,
+        });
+        return decision;
+      }
 
+      logger.info('PCE 注入', { ids: result.ids?.length ?? 0, chars: String(result.text).length, preset: preset ?? null });
       const injected = buildInjectionMessage(result.text, `记忆 ${result.ids.length} 条`);
       const merged = [...decision.messages];
       // 放在最后一条消息之前：紧贴本轮用户输入，且不打掉前缀缓存（引擎同款理由）。
@@ -298,15 +312,29 @@ function resolveMeasureTokens(config, ctx) {
  * 配置优先级：rowConfig（宿主 patch）> config.json。
  */
 export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger) {
-  const fileConfig = loadPluginConfig(rowConfig.configDir ?? PLUGIN_ROOT);
+  const configDir = rowConfig.configDir ?? PLUGIN_ROOT;
+  const configPath = path.join(configDir, 'config.json');
+  // 诊断（2026-12-08）：配置读不到时必须说出"哪条路径、缺哪个文件"，
+  // 否则"未配置 Memory Adapter"和"真的没配"在日志里长得一模一样。
+  if (!fs.existsSync(configPath)) {
+    logger.warn('PCE 找不到 config.json，将以空配置运行（无适配器 → 空转）', { path: configPath });
+  }
+  const fileConfig = loadPluginConfig(configDir);
   if (fileConfig.__configError) {
-    logger.warn('config.json 解析失败，忽略文件配置', { message: fileConfig.__configError });
+    logger.warn('config.json 解析失败，忽略文件配置', { path: configPath, message: fileConfig.__configError });
   }
   const config = { ...fileConfig, ...rowConfig };
 
   const adapter = await resolveAdapter(config);
   if (!adapter) {
-    logger.info('PCE 未配置 Memory Adapter，插件处于无操作状态');
+    logger.warn('PCE 未配置 Memory Adapter，插件处于无操作状态', {
+      configPath,
+      fileExists: fs.existsSync(configPath),
+      hasEngineDir: Boolean(config.engineDir),
+      hasDatabasePath: Boolean(config.databasePath),
+      hasAdapterModule: Boolean(config.adapterModule),
+      rowConfigKeys: Object.keys(rowConfig || {}),
+    });
     return null;
   }
   const queue = config.queue ?? createCaptureQueue({
