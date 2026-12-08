@@ -13,6 +13,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -384,8 +385,49 @@ export async function bootstrapCore(ctx, rowConfig = {}, logger = defaultLogger)
  * @param {object} ctx
  * @param {object} [rowConfig]
  */
+/**
+ * 把 Cordis 的 ctx.logger 适配成 PCE 需要的 {debug,info,warn,error} 接口。
+ * 2026-12-08：原来默认 no-op，导致"已启用 / 降级 / 注入失败"全都静默，无法判断它是否真在跑。
+ */
+function adaptHostLogger(ctx) {
+  // 文件兜底：DSH 的 ctx.logger 不一定落到可见日志里（实测本轮 0 行），
+  // 所以 PCE 的诊断**同时**写 D:\QQ(BOT)\_pce.log，保证可观测。
+  // 路径必须可移植：写死 D:\QQ(BOT) 就等于把"作者机器"焊进代码（2026-12-08 修）。
+  // 优先级：PCE_LOG 环境变量 > $DSH_HOME/pce.log > 系统临时目录/pce.log
+  const logPath = (() => {
+    if (process.env.PCE_LOG) return process.env.PCE_LOG;
+    if (process.env.DSH_HOME) return path.join(process.env.DSH_HOME, 'pce.log');
+    return path.join(os.tmpdir(), 'pce.log');
+  })();
+  const fileLog = (level, msg, meta) => {
+    try {
+      const line = '[' + new Date().toISOString() + '] ' + level + ' ' + msg +
+        (meta ? ' ' + JSON.stringify(meta).slice(0, 300) : '') + '\n';
+      fs.appendFileSync(logPath, line, 'utf8');
+    } catch {}
+  };
+  const host = ctx && ctx.logger;
+  if (!host) { 
+    return {
+      debug: (m, x) => fileLog('debug', m, x),
+      info: (m, x) => fileLog('info', m, x),
+      warn: (m, x) => fileLog('warn', m, x),
+      error: (m, x) => fileLog('error', m, x),
+    };
+  }
+  const pick = (level) => {
+    const fn = typeof host[level] === 'function' ? host[level] : null;
+    return fn ? fn.bind(host) : () => {};
+  };
+  const wrap = (level) => {
+    const hostFn = pick(level);
+    return (m, x) => { fileLog(level, m, x); try { hostFn(m, x); } catch {} };
+  };
+  return { debug: wrap('debug'), info: wrap('info'), warn: wrap('warn'), error: wrap('error') };
+}
+
 export function apply(ctx, rowConfig = {}) {
-  const logger = rowConfig.logger ?? defaultLogger;
+  const logger = rowConfig.logger ?? adaptHostLogger(ctx);
   const config = { ...rowConfig };
   let corePromise = null;
 
