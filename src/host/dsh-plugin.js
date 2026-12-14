@@ -104,12 +104,18 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
       if (!sessionId || turnId === undefined) return decision;
 
       const preset = resolvePreset(ctx, agent);
+      // 2026-12-14：DSH 的 pre-step 把本轮输入放在 payload.messages，decision.messages 常常是空数组。
+      // 只用 decision.messages 会让 inspectUserTurn 永远看不到 user 消息 → reason=no_query（实测 6 连）。
+      const incomingMessages = Array.isArray(payload?.messages) ? payload.messages : [];
+      const effectiveMessages = (Array.isArray(decision.messages) && decision.messages.length > 0)
+        ? decision.messages
+        : incomingMessages;
       const result = await core.onPreStep({
         sessionId,
         turnId,
         agent,
         preset,
-        messages: decision.messages,
+        messages: effectiveMessages,
       });
       if (result.action !== 'inject' || !result.text) {
         // 诊断（2026-12-08）：注入为 0 时必须能看出卡在哪一步，别再靠猜。
@@ -124,7 +130,7 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
 
       logger.info('PCE 注入', { ids: result.ids?.length ?? 0, chars: String(result.text).length, preset: preset ?? null });
       const injected = buildInjectionMessage(result.text, `记忆 ${result.ids.length} 条`);
-      const merged = [...decision.messages];
+      const merged = [...effectiveMessages];
       // 放在最后一条消息之前：紧贴本轮用户输入，且不打掉前缀缓存（引擎同款理由）。
       const insertAt = Math.max(0, merged.length - 1);
       merged.splice(insertAt, 0, injected);
