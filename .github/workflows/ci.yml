@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run tests (zero dependencies)
+        run: node --test
+        env:
+          # 引擎端到端测试在找不到本地 anchor-memory 时会自动 skip，CI 上不阻塞
+          PCE_ENGINE_DIR: ''
