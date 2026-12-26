@@ -119,16 +119,23 @@ export function createHostWiring({ ctx, getCore, logger = defaultLogger }) {
       });
       if (result.action !== 'inject' || !result.text) {
         // 诊断（2026-12-08）：注入为 0 时必须能看出卡在哪一步，别再靠猜。
-        logger.info('PCE 本轮未注入', {
-          reason: result?.reason ?? 'unknown',
-          preset: preset ?? null,
-          skipped: result?.skipped ?? null,
-          candidates: Array.isArray(result?.candidates) ? result.candidates.length : null,
-        });
+        // 2026-12-26：只在 step === 1 记 —— 一个回合平均 5-7 步，只有第 1 步带本轮用户输入；
+        // 后面每一步都会走 pre-step 且必然 no_query，把这份日志冲成 63% 噪声（4472/7103）。
+        const step = payload?.step;
+        const firstStep = step === undefined || step === 1;
+        if (firstStep) {
+          logger.info('PCE 本轮未注入', {
+            reason: result?.reason ?? 'unknown',
+            preset: preset ?? null,
+            step: step ?? null,
+            skipped: result?.skipped ?? null,
+            candidates: Array.isArray(result?.candidates) ? result.candidates.length : null,
+          });
+        }
         return decision;
       }
 
-      logger.info('PCE 注入', { ids: result.ids?.length ?? 0, chars: String(result.text).length, preset: preset ?? null });
+      logger.info('PCE 注入', { ids: result.ids?.length ?? 0, chars: String(result.text).length, preset: preset ?? null, step: payload?.step ?? null });
       const injected = buildInjectionMessage(result.text, `记忆 ${result.ids.length} 条`);
       const merged = [...effectiveMessages];
       // 放在最后一条消息之前：紧贴本轮用户输入，且不打掉前缀缓存（引擎同款理由）。
